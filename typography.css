@@ -145,7 +145,7 @@ body.board-landscape { overflow:hidden; overscroll-behavior:none; } body.board-l
 .highlight-number { font-size:11px; font-weight:800; color:#6675a9; }.highlight-tag { font-size:10px; color:#66738b; }
 .highlight-card.yellow { background:#fff5c9; }.highlight-card.mint { background:#dff8ee; }.highlight-card.lavender { background:#ece8ff; }.highlight-card.peach { background:#ffe5d5; }.highlight-card.blue { background:#dff1ff; }.highlight-card.rose { background:#ffe3eb; }
 .insight-empty,.mindmap-empty { padding:20px; color:#8591a5; font-size:13px; background:#f7f8fc; border-radius:12px; }
-.mindmap-wrap { margin-top:18px; border:1px solid #e5e7f2; border-radius:15px; background:#fff; padding:15px; }.mindmap-title { display:flex; justify-content:space-between; gap:8px; color:#293855; font-size:13px; }.mindmap-title span { color:#8792a7; font-size:11px; }
+.mindmap-wrap { margin-top:18px; border:1px solid #e5e7f2; border-radius:15px; background:#fff; padding:15px; }.mindmap-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; color:#293855; font-size:13px; }.mindmap-title span { color:#8792a7; font-size:11px; }
 .mindmap-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
 .mindmap-tools select { min-height:34px; padding:7px 24px 7px 9px; border:1px solid #d8dfef; border-radius:9px; background:#fff; color:#42516b; font:inherit; font-size:11px; }
 .mindmap { min-height:290px; position:relative; margin-top:10px; overflow:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; background-image:radial-gradient(#dce1f2 1px,transparent 1px); background-size:18px 18px; border-radius:12px; cursor:grab; touch-action:none; }
