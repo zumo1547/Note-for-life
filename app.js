@@ -331,8 +331,15 @@ function localSummary(text) {
 }
 function insightPoints() {
   const note = activeNote();
-  const source = note?.summary?.trim() || note?.body?.trim() || '';
-  return extractPoints(source, 6).filter(Boolean);
+  const summaryPoints = extractPoints(note?.summary?.trim() || '', 6);
+  const sourcePoints = extractPoints(note?.body?.trim() || '', 6);
+  const merged = [...summaryPoints];
+  for (const point of sourcePoints) {
+    const key = point.replace(/\s+/g, '').slice(0, 48);
+    if (key && !merged.some(item => item.replace(/\s+/g, '').includes(key))) merged.push(point);
+    if (merged.length >= 6) break;
+  }
+  return merged.filter(Boolean).slice(0, 6);
 }
 function renderInsights() {
   const points = insightPoints();
@@ -362,6 +369,7 @@ function renderInsights() {
     return `<div class="mindmap-node" style="left:${p.x}px;top:${p.y}px"><span>${index + 1}</span>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</div>`;
   }).join('');
   map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 900 520" aria-hidden="true"><defs><marker id="mindmapArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" /></marker></defs>${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 34))}</div>${nodes}</div>`;
+  requestAnimationFrame(() => { map.scrollLeft = Math.max(0, (map.scrollWidth - map.clientWidth) / 2); map.scrollTop = Math.max(0, (map.scrollHeight - map.clientHeight) / 2); });
   if (!map.dataset.panBound) {
     map.dataset.panBound = '1';
     let dragging = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
@@ -498,7 +506,17 @@ async function runLocalAi({ automatic = false } = {}) {
     try { localStorage.setItem('note-local-ai-enabled', '1'); } catch {}
   } catch (error) {
     console.error(error);
-    $('#localAiStatus').textContent = `ใช้ AI ในเครื่องไม่สำเร็จ: ${error.message} · สรุปอัตโนมัติยังอยู่`;
+    // WebLLM needs WebGPU for the full language model. Keep the workflow useful on
+    // older PCs and iPads by falling back to the on-device extractive engine.
+    const fallback = localSummary(source);
+    if (state.activeId === noteId && fallback.trim()) {
+      $('#summaryInput').value = fallback;
+      $('#summaryMethod').textContent = 'สรุปในเครื่องโหมดเบา · แก้ไขได้';
+      queueSave(); await flushSave(); renderInsights();
+      $('#localAiStatus').textContent = 'เครื่องนี้ไม่มี WebGPU · ใช้โหมดเบา CPU ในเบราว์เซอร์แล้ว';
+    } else {
+      $('#localAiStatus').textContent = `ใช้ AI ในเครื่องไม่สำเร็จ: ${error.message} · สรุปอัตโนมัติยังอยู่`;
+    }
     try { localStorage.removeItem('note-local-ai-enabled'); } catch {}
   } finally { button.disabled = false; }
 }
@@ -650,10 +668,7 @@ async function init() {
   $('#localFileNotice').hidden = location.protocol !== 'file:';
   let webGpuReady = Boolean(navigator.gpu);
   try { if (webGpuReady) webGpuReady = Boolean(await navigator.gpu.requestAdapter()); } catch { webGpuReady = false; }
-  if (!webGpuReady) {
-    $('#localAiButton').disabled = true;
-    $('#localAiStatus').textContent = 'อุปกรณ์นี้ยังเปิด AI ในเครื่องไม่ได้ · สรุปอัตโนมัติยังใช้ได้';
-  }
+  if (!webGpuReady) $('#localAiStatus').textContent = 'ไม่พบ WebGPU · กดปุ่มเพื่อใช้ AI ในเครื่องโหมดเบา (CPU)';
   try { state.db = await openDb(); state.notes = await getAllNotes(); if (!state.notes.length) { const note = newBlankNote(); state.notes.push(note); await putNote(note); } await selectNote([...state.notes].sort((a,b) => b.updated-a.updated)[0].id); setSaveStatus('บันทึกแล้ว'); }
   catch (error) { console.error(error); setSaveStatus('จัดเก็บไม่ได้'); toast('เปิดที่เก็บข้อมูลไม่สำเร็จ กรุณาใช้เบราว์เซอร์ปกติ'); }
 }
