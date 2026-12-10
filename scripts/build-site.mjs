@@ -10,7 +10,7 @@ mkdirSync(resolve(destination, 'vendor/pdfjs'), { recursive: true });
 mkdirSync(resolve(destination, 'fonts'), { recursive: true });
 mkdirSync(resolve(destination, 'assets'), { recursive: true });
 const files = [
-  'index.html', 'styles.css', 'typography.css', 'app.js', 'pdf-reader.mjs', 'text-reader.mjs', 'local-ai.mjs',
+  'index.html', 'styles.css', 'typography.css', 'app.js', 'pdf-reader.mjs', 'text-reader.mjs', 'local-ai.mjs', 'ollama-ai.mjs',
   'fonts/IBMPlexSansThai-Regular.ttf', 'fonts/IBMPlexSansThai-Medium.ttf',
   'fonts/IBMPlexSansThai-Bold.ttf', 'fonts/OFL.txt',
   'assets/note-gold.png',

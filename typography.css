@@ -34,7 +34,7 @@ h1, h2, h3, .title-input, .brand strong { letter-spacing: 0; }
 .brand strong { font-size: 19px; }
 .brand-logo { object-fit: contain; background: #fff4d7; padding: 3px; }
 .theme-picker,.language-picker { display:flex; align-items:center; gap:6px; color:#7a879c; font-size:11px; }.theme-picker select,.language-picker select { border:1px solid #d8dfef; border-radius:8px; background:#fff; color:#42516b; padding:7px 24px 7px 9px; font-size:11px; }
-.ai-style-picker,.ai-device-picker { display:flex; align-items:center; gap:6px; color:#718096; font-size:11px; }.ai-style-picker select,.ai-device-picker select { border:1px solid #d8dfef; border-radius:8px; background:#fff; color:#42516b; padding:7px 22px 7px 8px; font-size:11px; min-width:128px; color-scheme:light; }
+.ai-style-picker,.ai-device-picker,.ai-provider-picker,.ai-endpoint-picker { display:flex; align-items:center; gap:6px; color:#718096; font-size:11px; }.ai-style-picker select,.ai-device-picker select,.ai-provider-picker select,.ai-endpoint-picker input { border:1px solid #d8dfef; border-radius:8px; background:#fff; color:#42516b; padding:7px 12px 7px 8px; font-size:11px; min-width:128px; color-scheme:light; }.ai-endpoint-picker input { min-width:175px; }
 .brand small, .sidebar-bottom { font-size: 12px; }
 .note-item strong { font-size: 14px; }
 .note-item .excerpt, .note-item .date { font-size: 12px; }
