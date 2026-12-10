@@ -387,7 +387,8 @@ function setupWhiteboard() {
   const finish = () => { if (!drawing) return; drawing = false; lastPoint = null; saveWhiteboard(); };
   canvas.addEventListener('pointerdown', event => {
     // Ignore finger/palm contacts. Apple Pencil reports pointerType=pen; mouse remains supported on desktop.
-    if (event.pointerType === 'touch' || canvas.dataset.rendering === '1') return;
+    if (event.pointerType === 'touch') { event.preventDefault(); return; }
+    if (canvas.dataset.rendering === '1') return;
     event.preventDefault();
     drawing = true; lastPoint = point(event); canvas.setPointerCapture(event.pointerId);
     const ctx = boardContext();
@@ -411,6 +412,9 @@ function setupWhiteboard() {
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', finish);
   canvas.addEventListener('lostpointercapture', finish);
+  // Safari can still begin a native pan before pointer events are promoted.
+  canvas.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+  canvas.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
   setBoardTool('pen');
 }
 async function generateSummary() {

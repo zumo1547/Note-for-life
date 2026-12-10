@@ -2,7 +2,7 @@
 
 **A private-by-default study notebook for text, PDFs, and images.** Drop a file and get an editable summary automatically. No account or API key is needed.
 
-[Open the app](https://zumo1547.github.io/Note-for-life/) · [ภาษาไทย](README.th.md) · [Report an issue](https://github.com/zumo1547/Note-for-life/issues)
+[Open the app](https://zumo1547.github.io/Note-for-life/) · [ภาษาไทย](README.th.md) · [Security](SECURITY.md) · [Report an issue](https://github.com/zumo1547/Note-for-life/issues)
 
 ## Why use it?
 
@@ -70,6 +70,8 @@ The workflow publishes only the app files copied by `scripts/build-site.mjs`. Pe
 ## Contributing
 
 Educational improvements, accessibility fixes, translations, and bug reports are welcome. Keep dependencies small and avoid storing user content on a server without a clear privacy model. Open an issue to discuss larger changes, or submit a focused pull request. Please test PDF import and note persistence in a browser before proposing changes.
+
+For the short security checklist, see [SECURITY.md](SECURITY.md). The repository is a static website: no private note data or API credentials belong in commits.
 
 ## License
 
