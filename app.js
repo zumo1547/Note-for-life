@@ -386,7 +386,7 @@ function renderInsights() {
     const p = positions[index];
     return `<div class="mindmap-node mindmap-node-${index + 1}" style="left:${p.x}px;top:${p.y}px"><span>${index + 1}</span><strong>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</strong></div>`;
   }).join('');
-  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 900 520" aria-hidden="true">${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 34))}</div>${nodes}</div>`;
+  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 900 520" aria-hidden="true">${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 34))}</div><div class="mindmap-branches">${nodes}</div></div>`;
   requestAnimationFrame(() => { map.scrollLeft = Math.max(0, (map.scrollWidth - map.clientWidth) / 2); map.scrollTop = Math.max(0, (map.scrollHeight - map.clientHeight) / 2); });
   if (!map.dataset.panBound) {
     map.dataset.panBound = '1';
