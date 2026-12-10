@@ -497,8 +497,9 @@ async function generateSummary() {
   queueSave();
   await flushSave();
   renderInsights();
-  await runLocalAi({ automatic: true });
   $('#summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Show the reliable local summary first; AI enhancement continues in the background.
+  runLocalAi({ automatic: true }).catch(error => console.error('background AI summary', error));
 }
 async function runLocalAi({ automatic = false } = {}) {
   await flushSave();
