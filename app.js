@@ -343,15 +343,36 @@ function renderWhiteboard({ preserve = false } = {}) {
 }
 function saveWhiteboard() { const note = activeNote(), canvas = $('#whiteboard'); if (!note || !canvas?.dataset.ready) return; note.whiteboard = canvas.toDataURL('image/png'); note.updated = Date.now(); putNote(note).then(() => renderList()).catch(error => console.error(error)); }
 function clearWhiteboard() { const canvas = $('#whiteboard'), ctx = boardContext(); if (!canvas || !ctx) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); saveWhiteboard(); }
+function setBoardTool(tool) {
+  const canvas = $('#whiteboard'); if (!canvas) return;
+  canvas.dataset.tool = tool === 'eraser' ? 'eraser' : 'pen';
+  $('#penTool').classList.toggle('active', canvas.dataset.tool === 'pen');
+  $('#eraserTool').classList.toggle('active', canvas.dataset.tool === 'eraser');
+}
+function setBoardFullscreen(enabled) {
+  document.body.classList.toggle('board-landscape', Boolean(enabled));
+  $('#boardClose').hidden = !enabled;
+  $('#boardFullscreen').hidden = Boolean(enabled);
+  requestAnimationFrame(() => renderWhiteboard({ preserve: true }));
+}
+function syncBoardOrientation() {
+  const landscapeTouch = matchMedia('(orientation: landscape) and (pointer: coarse)').matches;
+  if (landscapeTouch) setBoardFullscreen(true);
+}
 function setupWhiteboard() {
   const canvas = $('#whiteboard'); if (!canvas) return;
   let drawing = false;
   // The drawing context is scaled for Retina displays, so pointer coordinates must stay in logical CSS pixels.
   const point = event => { const rect = canvas.getBoundingClientRect(); const width = Number(canvas.dataset.logicalWidth) || rect.width; const height = Number(canvas.dataset.logicalHeight) || rect.height; return { x: (event.clientX - rect.left) * width / rect.width, y: (event.clientY - rect.top) * height / rect.height }; };
-  canvas.addEventListener('pointerdown', event => { drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = 4; ctx.lineCap = 'round'; });
+  canvas.addEventListener('pointerdown', event => {
+    // Ignore finger/palm contacts. Apple Pencil reports pointerType=pen; mouse remains supported on desktop.
+    if (event.pointerType === 'touch') return;
+    drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = canvas.dataset.tool === 'eraser' ? 22 : 4; ctx.lineCap = 'round'; ctx.globalCompositeOperation = canvas.dataset.tool === 'eraser' ? 'destination-out' : 'source-over';
+  });
   canvas.addEventListener('pointermove', event => { if (!drawing) return; const p = point(event), ctx = boardContext(); ctx.lineTo(p.x, p.y); ctx.stroke(); });
   canvas.addEventListener('pointerup', () => { if (drawing) { drawing = false; saveWhiteboard(); } });
   canvas.addEventListener('pointercancel', () => { drawing = false; saveWhiteboard(); });
+  setBoardTool('pen');
 }
 async function generateSummary() {
   await flushSave();
@@ -507,6 +528,10 @@ function bindEvents() {
   $('#localAiButton').addEventListener('click', () => runLocalAi());
   $('#aiStyle').addEventListener('change', () => { try { localStorage.setItem('note-ai-style', $('#aiStyle').value); } catch {} });
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
+  $('#penTool').addEventListener('click', () => setBoardTool('pen'));
+  $('#eraserTool').addEventListener('click', () => setBoardTool('eraser'));
+  $('#boardFullscreen').addEventListener('click', () => setBoardFullscreen(true));
+  $('#boardClose').addEventListener('click', () => setBoardFullscreen(false));
   $('#copySummary').addEventListener('click', async () => { const summary = $('#summaryInput').value.trim(); if (!summary) return toast('ยังไม่มีสรุป'); try { await navigator.clipboard.writeText(summary); toast('คัดลอกสรุปแล้ว'); } catch { toast('คัดลอกไม่สำเร็จ'); } });
   $('#downloadSummary').addEventListener('click', () => exportNote('summary-md'));
   $('#exportButton').addEventListener('click', () => { $('#exportModal').hidden = false; });
@@ -519,7 +544,7 @@ function bindEvents() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.hidden = true; }));
   document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => exportNote(button.dataset.export).catch(error => { console.error(error); toast('ส่งออกไม่สำเร็จ'); })));
   $('#menuButton').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-  window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(() => renderWhiteboard({ preserve: true }), 160); });
+  window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(() => { syncBoardOrientation(); renderWhiteboard({ preserve: true }); }, 160); });
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
@@ -529,6 +554,7 @@ async function init() {
   bindEvents();
   try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; } catch {}
   setupWhiteboard();
+  syncBoardOrientation();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
   if (!navigator.gpu) {
     $('#localAiButton').disabled = true;
