@@ -43,9 +43,13 @@ function applyLanguage(language) {
   const search = $('.search-wrap input'); if (search) { search.placeholder = t.search; search.setAttribute('aria-label', t.search); }
   set('#newNote', t.newNote); const sectionLabel = document.querySelector('.section-label'); if (sectionLabel?.firstChild) sectionLabel.firstChild.nodeValue = `${t.notes} `; set('#deleteButton', t.delete); set('.sidebar-bottom', `● ${t.saved}`);
   set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export);
+  const themeNames = lang === 'en' ? ['Warm cream', 'Clean white', 'Midnight blue'] : ['ครีมทอง', 'ขาวสะอาด', 'มืดน้ำเงิน'];
+  document.querySelectorAll('#themeSelect option').forEach((option, index) => { option.textContent = themeNames[index] || option.textContent; });
+  const modalNames = lang === 'en' ? [['Warm cream', 'A warm notebook feel'], ['Clean white', 'Simple and spacious'], ['Midnight blue', 'Easy on the eyes at night']] : [['ครีมทอง', 'อบอุ่น เหมือนสมุดจดส่วนตัว'], ['ขาวสะอาด', 'เรียบ โล่ง อ่านง่าย'], ['มืดน้ำเงิน', 'สบายตาเมื่ออ่านตอนกลางคืน']];
+  document.querySelectorAll('[data-theme-choice]').forEach((button, index) => { const strong = button.querySelector('strong'), small = button.querySelector('small'); if (strong) strong.textContent = modalNames[index][0]; if (small) small.textContent = modalNames[index][1]; });
   set('.hero h1', t.hero); set('.hero p', t.heroSub); set('.hero-actions a:nth-child(1)', t.addFile); set('.hero-actions a:nth-child(2)', t.seeSummary); set('.hero-actions a:nth-child(3)', t.writeBoard);
   set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
-  set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board);
+  set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note' : 'สร้างจากสรุปของโน้ตนี้');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
   try { localStorage.setItem('note-language', lang); } catch {}
   const select = $('#languageSelect'); if (select) select.value = lang;
@@ -344,7 +348,28 @@ function renderInsights() {
   const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
   grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">ประเด็นสำคัญ</span></article>`).join('');
   const title = activeNote()?.title?.trim() || 'โน้ตนี้';
-  map.innerHTML = `<div class="mindmap-center">${escapeHtml(title.slice(0, 34))}</div><div class="mindmap-lines"></div>${points.slice(0, 6).map((point, index) => `<div class="mindmap-node node-${index + 1}"><span>${index + 1}</span>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</div>`).join('')}`;
+  const positions = [
+    { x: 30, y: 52 }, { x: 700, y: 52 }, { x: 20, y: 330 },
+    { x: 710, y: 330 }, { x: 245, y: 12 }, { x: 515, y: 410 }
+  ];
+  const center = { x: 450, y: 260 }, nodeWidth = 170, nodeHeight = 62;
+  const lines = points.slice(0, 6).map((_, index) => {
+    const p = positions[index];
+    return `<line x1="${center.x}" y1="${center.y}" x2="${p.x + nodeWidth / 2}" y2="${p.y + nodeHeight / 2}" />`;
+  }).join('');
+  const nodes = points.slice(0, 6).map((point, index) => {
+    const p = positions[index];
+    return `<div class="mindmap-node" style="left:${p.x}px;top:${p.y}px"><span>${index + 1}</span>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</div>`;
+  }).join('');
+  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 900 520" aria-hidden="true"><defs><marker id="mindmapArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" /></marker></defs>${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 34))}</div>${nodes}</div>`;
+  if (!map.dataset.panBound) {
+    map.dataset.panBound = '1';
+    let dragging = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
+    map.addEventListener('pointerdown', event => { if (event.target.closest('.mindmap-node')) return; dragging = true; map.classList.add('is-panning'); startX = event.clientX; startY = event.clientY; scrollLeft = map.scrollLeft; scrollTop = map.scrollTop; map.setPointerCapture(event.pointerId); });
+    map.addEventListener('pointermove', event => { if (!dragging) return; map.scrollLeft = scrollLeft - (event.clientX - startX); map.scrollTop = scrollTop - (event.clientY - startY); event.preventDefault(); });
+    const stop = () => { dragging = false; map.classList.remove('is-panning'); };
+    map.addEventListener('pointerup', stop); map.addEventListener('pointercancel', stop); map.addEventListener('lostpointercapture', stop);
+  }
 }
 function boardContext() {
   const canvas = $('#whiteboard');
