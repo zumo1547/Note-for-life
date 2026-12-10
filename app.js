@@ -60,12 +60,16 @@ function applyLanguage(language) {
   const devices = en ? ['Automatic', 'Graphics card (WebGPU)', 'CPU on this device'] : ['อัตโนมัติ', 'การ์ดจอ (WebGPU)', 'CPU ในเครื่อง']; document.querySelectorAll('#aiDeviceMode option').forEach((option, index) => { option.textContent = devices[index]; });
   set('#insightHeading', en ? 'Make it easier to remember' : 'อ่านให้จำง่าย'); set('.insight-section .section-head p', en ? 'Key points and relationships from your text' : 'ระบบแยกประเด็นสำคัญและจัดความสัมพันธ์จากข้อความ'); set('#refreshInsights', en ? 'Refresh' : 'จัดใหม่'); set('.highlight-tag', en ? 'Key point' : 'ประเด็นสำคัญ');
   set('.dropzone', en ? 'Drop an image here, or click the text area and press Ctrl+V' : 'ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V'); set('.source-section .editor-foot', en ? 'The original stays intact · Auto-saved' : 'ต้นฉบับเก็บไว้ครบ · บันทึกอัตโนมัติ'); set('.whiteboard-section .section-head p', en ? 'Use Apple Pencil or a mouse. Finger touches are ignored.' : 'ใช้ Apple Pencil หรือเมาส์วาดได้ ฝ่ามือจะไม่ถูกนับเป็นเส้น'); set('.whiteboard-section .editor-foot', en ? 'Auto-saved · Landscape iPad opens the full writing space' : 'บันทึกอัตโนมัติ · iPad แนวนอนจะเปิดพื้นที่เขียนเต็มจอ');
+  set('.images-section .section-head p', en ? 'Images from your clipboard or files' : 'รูปจากคลิปบอร์ดหรือไฟล์ของคุณ'); const colorLabel = document.querySelector('.color-picker'); if (colorLabel?.firstChild) colorLabel.firstChild.nodeValue = en ? 'Color ' : 'สี '; const colorInput = $('#boardColor'); if (colorInput) colorInput.setAttribute('aria-label', en ? 'Pen color' : 'สีปากกา');
+  set('#exportTitle', en ? 'Export note' : 'ส่งออกโน้ต'); set('#exportModal > section > p', en ? 'Choose a file format' : 'เลือกไฟล์ที่ต้องการ');
+  const exports = en ? [['Summary Markdown (.md)', 'Easy to read and edit'], ['Text summary (.txt)', 'Works with any program'], ['Summary PDF', 'Open print view and save as PDF'], ['Note and images (.zip)', 'Markdown with your images'], ['Web note (.html)', 'Open and read offline'], ['Backup (.json)', 'Restore notes and images'], ['Import backup (.json)', 'Restore as a new note'], ['Print note / PDF', 'Original and summary together']] : [['สรุป Markdown (.md)', 'อ่านง่าย แก้ไขต่อได้'], ['สรุปข้อความ (.txt)', 'ใช้ได้กับทุกโปรแกรม'], ['สรุป PDF', 'เปิดหน้าพิมพ์แล้วเลือกบันทึกเป็น PDF'], ['โน้ตและรูป (.zip)', 'ไฟล์ Markdown พร้อมรูปประกอบ'], ['โน้ตหน้าเว็บ (.html)', 'เปิดอ่านออฟไลน์ได้'], ['สำรองข้อมูล (.json)', 'ใช้กู้คืนโน้ตและรูป'], ['นำเข้าไฟล์สำรอง (.json)', 'กู้คืนเป็นโน้ตใหม่'], ['พิมพ์โน้ต / PDF', 'ต้นฉบับและสรุปในหน้าเดียว']];
+  document.querySelectorAll('#exportModal .modal-options > button, #exportModal .modal-options > label').forEach((item, index) => { const strong = item.querySelector('strong'), small = item.querySelector('small'); if (exports[index]) { if (strong) strong.textContent = exports[index][0]; if (small) small.textContent = exports[index][1]; } });
   const titleInput = $('#titleInput'), summaryInput = $('#summaryInput'), bodyInput = $('#bodyInput'); if (titleInput) { titleInput.placeholder = en ? 'Name this note, e.g. Chapter 1: Information systems' : 'ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ'; titleInput.setAttribute('aria-label', en ? 'Note title' : 'ชื่อโน้ต'); } if (summaryInput) summaryInput.placeholder = en ? 'Drop a PDF above and the summary will appear here' : 'วาง PDF ด้านบน แล้วสรุปจะปรากฏที่นี่'; if (bodyInput) { bodyInput.placeholder = en ? 'Type or paste text here, or add a PDF above...' : 'พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน...'; bodyInput.setAttribute('aria-label', en ? 'Note content' : 'เนื้อหาโน้ต'); }
   set('#summaryMethod', en ? 'Waiting for a file or text' : 'รอไฟล์หรือข้อความ'); set('#localAiStatus', en ? 'No API key · text stays on this device' : 'ไม่ต้องมี API key · ข้อความจะถูกประมวลผลในเครื่อง');
   set('#themeTitle', en ? 'Choose your note atmosphere' : 'เลือกบรรยากาศของโน้ต'); set('#themeModal > section > p', en ? 'Themes change the background, cards, text, buttons, and writing areas.' : 'ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน');
   try { localStorage.setItem('note-language', lang); } catch {}
   const select = $('#languageSelect'); if (select) select.value = lang;
-  if (state.notes?.length) { renderList(); renderInsights(); }
+  if (state.notes?.length) { renderList(); renderInsights(); renderImages(); }
 }
 function initLanguage() { let language = ''; try { language = localStorage.getItem('note-language') || ''; } catch {} if (!language) language = navigator.language?.toLowerCase().startsWith('th') ? 'th' : 'en'; applyLanguage(language); }
 
@@ -148,7 +152,7 @@ async function flushSave() {
   const summary = $('#summaryInput').value;
   if (title === note.title && body === note.body && summary === note.summary) { setSaveStatus('บันทึกแล้ว'); return; }
   const next = { ...note, title, body, summary, updated: Date.now() };
-  try { await putNote(next); Object.assign(note, next); setSaveStatus('บันทึกแล้ว'); renderList(); $('#breadcrumbTitle').textContent = title || 'โน้ตใหม่'; }
+  try { await putNote(next); Object.assign(note, next); setSaveStatus(currentLanguage() === 'en' ? 'Saved' : 'บันทึกแล้ว'); renderList(); $('#breadcrumbTitle').textContent = title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่'); }
   catch (error) { setSaveStatus('บันทึกไม่สำเร็จ'); toast('บันทึกไม่สำเร็จ: พื้นที่จัดเก็บอาจเต็ม'); console.error(error); }
 }
 async function renderImages() {
@@ -157,7 +161,7 @@ async function renderImages() {
   const note = activeNote();
   const assets = note ? await Promise.all(note.imageIds.map(getImage)) : [];
   state.images = assets.filter(Boolean);
-  $('#imageCount').textContent = `${state.images.length} รูป`;
+  $('#imageCount').textContent = currentLanguage() === 'en' ? `${state.images.length} image${state.images.length === 1 ? '' : 's'}` : `${state.images.length} รูป`;
   $('#dropzone').hidden = false;
   $('#imageGrid').innerHTML = state.images.map(asset => {
     const url = URL.createObjectURL(asset.blob); state.imageUrls.push(url);
