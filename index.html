@@ -30,6 +30,7 @@
 <body>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
+    <button class="icon-button sidebar-close" id="sidebarClose" aria-label="ปิดรายการโน้ต">×</button>
     <div class="brand"><img class="brand-mark brand-logo" src="./assets/note-gold.png" alt="โลโก้สมุดโน้ต"><span><strong>Note-for-life</strong><small>พื้นที่อ่านและสรุปของคุณ</small></span></div>
     <button class="primary-button new-note" id="newNote">＋ สร้างโน้ตใหม่</button>
     <label class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="ค้นหาโน้ต" aria-label="ค้นหาโน้ต"></label>
@@ -38,6 +39,7 @@
     <button id="deleteButton" class="sidebar-delete">ลบโน้ตปัจจุบัน</button>
     <div class="sidebar-bottom"><span class="status-dot"></span> บันทึกในเบราว์เซอร์นี้</div>
   </aside>
+  <button class="sidebar-overlay" id="sidebarOverlay" aria-label="ปิดรายการโน้ต" hidden></button>
   <main class="workspace">
     <header class="topbar">
       <div class="breadcrumb"><button class="icon-button menu-button" id="menuButton" aria-label="เปิดรายการโน้ต">☰</button><strong id="breadcrumbTitle">โน้ตใหม่</strong><span class="save-status" id="saveStatus" role="status">พร้อมใช้งาน</span></div>

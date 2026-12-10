@@ -9,6 +9,7 @@ function formatDate(value) { return new Intl.DateTimeFormat('th-TH', { day: 'num
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function fileName(title, ext) { return `${(title || 'โน้ต').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').slice(0, 70)}.${ext}`; }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3000); }
+function setSidebar(open) { $('#sidebar').classList.toggle('open', open); $('#sidebarOverlay').hidden = !open; $('#menuButton').setAttribute('aria-expanded', String(open)); }
 function setSaveStatus(message) { $('#saveStatus').textContent = message; }
 function setUploadStatus(message, kind = 'working') {
   $('#uploadStatus').textContent = message;
@@ -70,7 +71,7 @@ async function createNote() {
   state.notes.unshift(note);
   selectNote(note.id);
   $('#titleInput').focus();
-  $('#sidebar').classList.remove('open');
+  setSidebar(false);
 }
 function renderList() {
   const term = $('#searchInput').value.trim().toLocaleLowerCase();
@@ -96,7 +97,7 @@ async function selectNote(id) {
   renderInsights();
   await renderImages();
   renderWhiteboard();
-  $('#sidebar').classList.remove('open');
+  setSidebar(false);
 }
 function updateCount() { $('#wordCount').textContent = `${$('#bodyInput').value.length.toLocaleString('th-TH')} ตัวอักษร`; }
 function queueSave() { setSaveStatus('กำลังบันทึก...'); clearTimeout(state.saveTimer); state.saveTimer = setTimeout(flushSave, 450); updateCount(); }
@@ -543,7 +544,9 @@ function bindEvents() {
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { $(`#${button.dataset.close}`).hidden = true; }));
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.hidden = true; }));
   document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => exportNote(button.dataset.export).catch(error => { console.error(error); toast('ส่งออกไม่สำเร็จ'); })));
-  $('#menuButton').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  $('#menuButton').addEventListener('click', () => setSidebar(!$('#sidebar').classList.contains('open')));
+  $('#sidebarClose').addEventListener('click', () => setSidebar(false));
+  $('#sidebarOverlay').addEventListener('click', () => setSidebar(false));
   window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(() => { syncBoardOrientation(); renderWhiteboard({ preserve: true }); }, 160); });
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
@@ -556,9 +559,11 @@ async function init() {
   setupWhiteboard();
   syncBoardOrientation();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
-  if (!navigator.gpu) {
+  let webGpuReady = Boolean(navigator.gpu);
+  try { if (webGpuReady) webGpuReady = Boolean(await navigator.gpu.requestAdapter()); } catch { webGpuReady = false; }
+  if (!webGpuReady) {
     $('#localAiButton').disabled = true;
-    $('#localAiStatus').textContent = 'เครื่องนี้ยังไม่รองรับ WebGPU · สรุปอัตโนมัติยังใช้ได้';
+    $('#localAiStatus').textContent = 'อุปกรณ์นี้ยังเปิด AI ในเครื่องไม่ได้ · สรุปอัตโนมัติยังใช้ได้';
   }
   try { state.db = await openDb(); state.notes = await getAllNotes(); if (!state.notes.length) { const note = newBlankNote(); state.notes.push(note); await putNote(note); } await selectNote([...state.notes].sort((a,b) => b.updated-a.updated)[0].id); setSaveStatus('บันทึกแล้ว'); }
   catch (error) { console.error(error); setSaveStatus('จัดเก็บไม่ได้'); toast('เปิดที่เก็บข้อมูลไม่สำเร็จ กรุณาใช้เบราว์เซอร์ปกติ'); }

@@ -112,6 +112,7 @@ body[data-theme="cream"] { background:#f7f1e7; color:#30291f; } body[data-theme=
 .board-wrap { height:clamp(240px,42vw,420px); }.board-wrap canvas { height:100%; min-height:0; }
 .board-tool.active { background:#5267df; border-color:#5267df; color:#fff; }.board-close { display:none; }
 body.board-landscape { overflow:hidden; } body.board-landscape .whiteboard-section { position:fixed; inset:0; z-index:25; margin:0; border-radius:0; overflow:auto; padding:18px 24px 24px; } body.board-landscape .whiteboard-section .board-close { display:inline-flex; } body.board-landscape .board-wrap { height:calc(100vh - 145px); min-height:300px; } body.board-landscape .board-wrap canvas { height:100%; }
+@media (max-width: 850px) { .sidebar-close { display:block; } .sidebar-overlay { display:block; position:fixed; inset:0; z-index:4; border:0; background:#0b1426a8; } .sidebar-overlay[hidden] { display:none!important; } }
 
 /* Keep the upload and its result visible together on common laptop screens. */
 .editor-scroll { padding-top: 20px; }

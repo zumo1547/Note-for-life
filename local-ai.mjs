@@ -1,7 +1,11 @@
 // Runs a multilingual model in the user's browser. No API key or note upload.
 // 1.5B is still free and runs locally, but follows Thai instructions better than the tiny model.
-const MODEL_ID = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
+const MODEL_IDS = [
+  'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
+  'Qwen2.5-0.5B-Instruct-q4f16_1-MLC'
+];
 let enginePromise;
+let engineModel = '';
 
 export function canUseLocalAi() {
   return Boolean(globalThis.navigator?.gpu);
@@ -12,13 +16,24 @@ async function getEngine(onProgress) {
   if (!enginePromise) {
     enginePromise = (async () => {
       const { CreateMLCEngine } = await import('./vendor/webllm.mjs');
-      return CreateMLCEngine(MODEL_ID, {
-        initProgressCallback(progress) {
-          const percent = Number.isFinite(progress.progress)
-            ? Math.round(progress.progress * 100) : null;
-          onProgress(percent === null ? 'กำลังเตรียมโมเดล AI...' : `กำลังดาวน์โหลด/เปิดโมเดล AI ${percent}%`);
+      let lastError;
+      for (const modelId of MODEL_IDS) {
+        try {
+          onProgress(`กำลังเตรียม AI ในเครื่อง (${modelId.includes('1.5B') ? 'โหมดคุณภาพ' : 'โหมดเบา'})...`);
+          const engine = await CreateMLCEngine(modelId, {
+            initProgressCallback(progress) {
+              const percent = Number.isFinite(progress.progress)
+                ? Math.round(progress.progress * 100) : null;
+              onProgress(percent === null ? 'กำลังเตรียมโมเดล AI...' : `กำลังดาวน์โหลด/เปิดโมเดล AI ${percent}%`);
+            }
+          });
+          engineModel = modelId;
+          return engine;
+        } catch (error) {
+          lastError = error;
         }
-      });
+      }
+      throw lastError || new Error('เปิดโมเดล AI ไม่สำเร็จ');
     })().catch(error => { enginePromise = null; throw error; });
   }
   return enginePromise;
