@@ -46,7 +46,7 @@ const putImage = image => dbAction(STORE_IMAGES, 'readwrite', s => s.put(image))
 const deleteImageDb = id => dbAction(STORE_IMAGES, 'readwrite', s => s.delete(id));
 const activeNote = () => state.notes.find(note => note.id === state.activeId);
 
-function newBlankNote() { return { id: uid(), title: '', body: '', summary: '', imageIds: [], created: Date.now(), updated: Date.now() }; }
+function newBlankNote() { return { id: uid(), title: '', body: '', summary: '', imageIds: [], whiteboard: '', created: Date.now(), updated: Date.now() }; }
 async function createNote() {
   await flushSave();
   const note = newBlankNote();
@@ -77,7 +77,9 @@ async function selectNote(id) {
   updateCount();
   renderList();
   renderImportReview();
+  renderInsights();
   await renderImages();
+  renderWhiteboard();
   $('#sidebar').classList.remove('open');
 }
 function updateCount() { $('#wordCount').textContent = `${$('#bodyInput').value.length.toLocaleString('th-TH')} ตัวอักษร`; }
@@ -285,6 +287,52 @@ function localSummary(text) {
   }
   return chosen.sort((a, b) => a.index - b.index).map(item => `• ${item.line}`).join('\n');
 }
+function insightPoints() {
+  const note = activeNote();
+  const source = note?.summary?.trim() || note?.body?.trim() || '';
+  return extractPoints(source, 6).filter(Boolean);
+}
+function renderInsights() {
+  const points = insightPoints();
+  const grid = $('#highlightGrid'), map = $('#mindmap');
+  if (!grid || !map) return;
+  if (!points.length) {
+    grid.innerHTML = '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>';
+    map.innerHTML = '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>';
+    return;
+  }
+  const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
+  grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">ประเด็นสำคัญ</span></article>`).join('');
+  const title = activeNote()?.title?.trim() || 'โน้ตนี้';
+  map.innerHTML = `<div class="mindmap-center">${escapeHtml(title.slice(0, 34))}</div><div class="mindmap-lines"></div>${points.slice(0, 6).map((point, index) => `<div class="mindmap-node node-${index + 1}"><span>${index + 1}</span>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</div>`).join('')}`;
+}
+function boardContext() {
+  const canvas = $('#whiteboard');
+  return canvas ? canvas.getContext('2d') : null;
+}
+function renderWhiteboard() {
+  const canvas = $('#whiteboard'); if (!canvas) return;
+  const box = canvas.getBoundingClientRect(), ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  const width = Math.max(300, Math.floor(box.width || canvas.parentElement.clientWidth || 600));
+  const height = Math.max(240, Math.floor(box.height || 300));
+  const old = activeNote()?.whiteboard;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  canvas.style.height = `${height}px`;
+  const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, width, height);
+  if (old) { const image = new Image(); image.onload = () => ctx.drawImage(image, 0, 0, width, height); image.src = old; }
+  canvas.dataset.ready = '1';
+}
+function saveWhiteboard() { const note = activeNote(), canvas = $('#whiteboard'); if (!note || !canvas?.dataset.ready) return; note.whiteboard = canvas.toDataURL('image/png'); note.updated = Date.now(); putNote(note).then(() => renderList()).catch(error => console.error(error)); }
+function clearWhiteboard() { const canvas = $('#whiteboard'), ctx = boardContext(); if (!canvas || !ctx) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); saveWhiteboard(); }
+function setupWhiteboard() {
+  const canvas = $('#whiteboard'); if (!canvas) return;
+  let drawing = false;
+  const point = event => { const rect = canvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height }; };
+  canvas.addEventListener('pointerdown', event => { drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = 4 * (canvas.width / Math.max(300, canvas.getBoundingClientRect().width)); ctx.lineCap = 'round'; });
+  canvas.addEventListener('pointermove', event => { if (!drawing) return; const p = point(event), ctx = boardContext(); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+  canvas.addEventListener('pointerup', () => { if (drawing) { drawing = false; saveWhiteboard(); } });
+  canvas.addEventListener('pointercancel', () => { drawing = false; saveWhiteboard(); });
+}
 async function generateSummary() {
   await flushSave();
   const note = activeNote(), source = note?.body.trim();
@@ -293,6 +341,7 @@ async function generateSummary() {
   $('#summaryMethod').textContent = 'สรุปอัตโนมัติจากต้นฉบับ · แก้ไขได้';
   queueSave();
   await flushSave();
+  renderInsights();
   $('#summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function runLocalAi({ automatic = false } = {}) {
@@ -384,6 +433,7 @@ async function importBackup(file) {
   note.title = String(backup.note.title || 'โน้ตนำเข้า').slice(0, 160);
   note.body = String(backup.note.body || '');
   note.summary = String(backup.note.summary || '');
+  note.whiteboard = typeof backup.note.whiteboard === 'string' ? backup.note.whiteboard : '';
   for (const asset of backup.images) {
     if (typeof asset.data !== 'string' || !asset.data.startsWith('data:image/')) continue;
     const response = await fetch(asset.data), blob = await response.blob(), id = uid();
@@ -407,8 +457,8 @@ function bindEvents() {
   $('#noteList').addEventListener('click', event => { const item = event.target.closest('[data-id]'); if (item) selectNote(item.dataset.id); });
   $('#noteList').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.closest('[data-id]')?.click(); });
   $('#titleInput').addEventListener('input', queueSave);
-  $('#bodyInput').addEventListener('input', queueSave);
-  $('#summaryInput').addEventListener('input', queueSave);
+  $('#bodyInput').addEventListener('input', () => { queueSave(); renderInsights(); });
+  $('#summaryInput').addEventListener('input', () => { queueSave(); renderInsights(); });
   $('#bodyInput').addEventListener('paste', handlePaste);
   $('#dropFileInput').addEventListener('change', event => { stageFiles(event.target.files).catch(error => { console.error(error); setUploadStatus(`นำเข้าไม่สำเร็จ: ${error.message}`, 'error'); }); event.target.value = ''; });
   $('#addAllImport').addEventListener('click', () => applyImported().catch(error => { console.error(error); toast('เพิ่มข้อมูลไม่สำเร็จ'); }));
@@ -432,7 +482,9 @@ function bindEvents() {
     zone.addEventListener('drop', event => { event.stopPropagation(); stageFiles(event.dataTransfer.files).catch(error => { console.error(error); toast('นำเข้าไฟล์ไม่สำเร็จ'); }); });
   }
   $('#summaryButton').addEventListener('click', generateSummary);
+  $('#refreshInsights').addEventListener('click', renderInsights);
   $('#localAiButton').addEventListener('click', () => runLocalAi());
+  $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#copySummary').addEventListener('click', async () => { const summary = $('#summaryInput').value.trim(); if (!summary) return toast('ยังไม่มีสรุป'); try { await navigator.clipboard.writeText(summary); toast('คัดลอกสรุปแล้ว'); } catch { toast('คัดลอกไม่สำเร็จ'); } });
   $('#downloadSummary').addEventListener('click', () => exportNote('summary-md'));
   $('#exportButton').addEventListener('click', () => { $('#exportModal').hidden = false; });
@@ -442,12 +494,14 @@ function bindEvents() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.hidden = true; }));
   document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => exportNote(button.dataset.export).catch(error => { console.error(error); toast('ส่งออกไม่สำเร็จ'); })));
   $('#menuButton').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(renderWhiteboard, 160); });
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
 }
 async function init() {
   bindEvents();
+  setupWhiteboard();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
   if (!navigator.gpu) {
     $('#localAiButton').disabled = true;

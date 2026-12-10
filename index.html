@@ -26,7 +26,7 @@
       <div class="top-actions"><button class="outline-button" id="exportButton">↧ ส่งออก</button></div>
     </header>
     <div class="editor-scroll"><div class="editor-layout"><article class="editor-column">
-      <div class="hero"><div><span class="eyebrow">NOTE WORKSPACE</span><h1>วาง PDF แล้ว<br><em>ได้สรุปพร้อมอ่าน</em></h1><p>เลือกไฟล์ครั้งเดียว เว็บจะอ่านและสรุปให้อัตโนมัติ ไม่ต้องมี API key</p></div><div class="hero-steps"><span>01 วางไฟล์</span><span>02 อ่านสรุป</span><span>03 ดาวน์โหลด</span></div></div>
+      <div class="hero"><div><span class="eyebrow">NOTE WORKSPACE</span><h1>วางไฟล์ แล้วเข้าใจเร็วขึ้น</h1><p>อ่านภาษาไทย สรุป ไฮไลต์ และวางแผนผังให้ในหน้าเดียว · ไม่ต้องมี API key</p><div class="hero-actions"><a href="#importHeading">＋ เพิ่มไฟล์</a><a href="#summaryHeading">ดูสรุป</a><a href="#whiteboardHeading">เขียนไวท์บอร์ด</a></div></div><div class="hero-steps"><span>01 อ่านไฟล์</span><span>02 ได้สรุป</span><span>03 จำได้ง่าย</span></div></div>
       <div class="note-heading"><div class="note-meta">โน้ตปัจจุบัน · <span id="dateLabel"></span></div><input id="titleInput" class="title-input" type="text" placeholder="ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ" aria-label="ชื่อโน้ต" maxlength="160"></div>
       <div id="localFileNotice" class="local-file-notice" hidden>การอ่าน PDF และการบันทึกย้อนหลังทำงานได้ดีที่สุดบนเว็บออนไลน์ หรือเปิดด้วย <strong>start.cmd</strong> ในเครื่อง</div>
       <section class="surface import-section" aria-labelledby="importHeading">
@@ -51,12 +51,18 @@
         </div>
         <div class="local-ai-box"><button class="outline-button" id="localAiButton">✨ ปรับสรุปด้วย AI ในเครื่อง</button><span id="localAiStatus" role="status">ไม่ต้องมี API key · ครั้งแรกต้องดาวน์โหลดโมเดล · ใช้ได้บนเครื่องที่รองรับ WebGPU</span></div>
       </section>
+      <section class="surface insight-section" id="insightSection" aria-labelledby="insightHeading">
+        <div class="section-head"><div><span class="step insight-step">✦</span><div><h2 id="insightHeading">อ่านให้จำง่าย</h2><p>ระบบแยกประเด็นสำคัญและจัดความสัมพันธ์จากข้อความ</p></div></div><button class="outline-button" id="refreshInsights">จัดใหม่</button></div>
+        <div id="highlightGrid" class="highlight-grid" aria-live="polite"></div>
+        <div class="mindmap-wrap"><div class="mindmap-title"><strong>แผนผังความคิด</strong><span>สร้างจากสรุปของโน้ตนี้</span></div><div id="mindmap" class="mindmap" role="img" aria-label="แผนผังความคิดของโน้ต"></div></div>
+      </section>
       <section class="surface source-section" aria-labelledby="sourceHeading">
         <div class="section-head"><div><span class="step">▤</span><div><h2 id="sourceHeading">ข้อความต้นฉบับ</h2><p>แก้ไขข้อความได้ แล้วกดสรุปใหม่</p></div></div><span id="wordCount" class="count">0 ตัวอักษร</span></div>
         <textarea id="bodyInput" spellcheck="true" placeholder="พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน..." aria-label="เนื้อหาโน้ต"></textarea>
         <div class="editor-foot">ต้นฉบับเก็บไว้ครบ · บันทึกอัตโนมัติ</div>
       </section>
       <section class="surface images-section"><div class="section-head"><div><span class="step image-step">▧</span><div><h2>รูปประกอบ</h2><p>รูปจากคลิปบอร์ดหรือไฟล์ของคุณ</p></div></div><span id="imageCount" class="count">0 รูป</span></div><div class="dropzone" id="dropzone">ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V</div><div class="image-grid" id="imageGrid"></div></section>
+      <section class="surface whiteboard-section" aria-labelledby="whiteboardHeading"><div class="section-head"><div><span class="step board-step">✎</span><div><h2 id="whiteboardHeading">ไวท์บอร์ดของฉัน</h2><p>วาดลูกศร วงกลม หรือเขียนจำด้วยมือได้เลย</p></div></div><div class="board-actions"><label class="color-picker">สี <input id="boardColor" type="color" value="#5267df" aria-label="สีปากกา"></label><button class="outline-button" id="clearBoard">ล้างกระดาน</button></div></div><div class="board-wrap"><canvas id="whiteboard" aria-label="พื้นที่ไวท์บอร์ด"></canvas></div><div class="editor-foot">บันทึกไวท์บอร์ดอัตโนมัติในโน้ตนี้ · ใช้นิ้วบนโทรศัพท์ได้</div></section>
     </article></div></div>
   </main>
 </div>

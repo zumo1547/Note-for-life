@@ -11,6 +11,8 @@
 - **Read Thai text reliably:** UTF-8, UTF-16, and Thai Windows-874/TIS-620 text files are supported. A review panel appears if extraction contains replacement characters.
 - **Optional AI on your device:** On browsers with WebGPU, one button downloads a small multilingual model to improve the summary locally. It does not require an API key.
 - **Keep useful images:** Paste screenshots from the clipboard or attach image files.
+- **Learn visually:** Automatic color cards and a simple mind map turn the summary into a study view.
+- **Sketch beside your notes:** Draw on the touch-friendly whiteboard; the drawing is saved with the note.
 - **Take notes with you:** Export an editable Markdown summary, a text summary, a print-ready PDF, HTML, Markdown with images, or a JSON backup. Import a JSON backup as a new note.
 
 ## Start using it
