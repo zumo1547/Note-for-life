@@ -14,6 +14,21 @@ function setUploadStatus(message, kind = 'working') {
   $('#uploadStatus').textContent = message;
   $('#uploadStatus').dataset.kind = kind;
 }
+function looksCorruptThai(text) {
+  const sample = String(text || '').slice(0, 12000);
+  if (sample.includes('\uFFFD') || /(?:Ã.|Â.|à¸|à¹|Ð.|Ñ.)/.test(sample)) return true;
+  const thai = (sample.match(/[\u0E00-\u0E7F]/g) || []).length;
+  const letters = (sample.match(/[A-Za-z\u0E00-\u0E7F]/g) || []).length;
+  return letters > 180 && thai < 3 && /[ก-ฮ]/.test(sample) === false && /[\u0E00-\u0E7F]/.test(sample) === false;
+}
+function applyTheme(theme) {
+  const allowed = ['gold', 'focus', 'mint'];
+  const selected = allowed.includes(theme) ? theme : 'gold';
+  document.body.dataset.theme = selected;
+  try { localStorage.setItem('note-theme', selected); } catch {}
+  document.querySelectorAll('[data-theme-choice]').forEach(button => button.classList.toggle('selected', button.dataset.themeChoice === selected));
+}
+function initTheme() { let theme = 'gold'; try { theme = localStorage.getItem('note-theme') || theme; } catch {} applyTheme(theme); }
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -199,6 +214,7 @@ async function stageFiles(fileList) {
           const { extractPdfText } = await import('./pdf-reader.mjs');
           const result = await extractPdfText(file, (current, total) => { pending.status = `อ่าน PDF: ${file.name} หน้า ${current}/${total}`; setUploadStatus(pending.status); });
           text = result.text; pages = result.pages;
+          if (looksCorruptThai(text)) throw new Error('ไฟล์นี้มีตัวอักษรไทยเพี้ยนจากฟอนต์ใน PDF จึงยังไม่สรุปให้ เพื่อไม่ให้ข้อมูลผิด');
         } else {
           const { readTextFile } = await import('./text-reader.mjs');
           const decoded = await readTextFile(file);
@@ -488,6 +504,8 @@ function bindEvents() {
   $('#copySummary').addEventListener('click', async () => { const summary = $('#summaryInput').value.trim(); if (!summary) return toast('ยังไม่มีสรุป'); try { await navigator.clipboard.writeText(summary); toast('คัดลอกสรุปแล้ว'); } catch { toast('คัดลอกไม่สำเร็จ'); } });
   $('#downloadSummary').addEventListener('click', () => exportNote('summary-md'));
   $('#exportButton').addEventListener('click', () => { $('#exportModal').hidden = false; });
+  $('#themeButton').addEventListener('click', () => { $('#themeModal').hidden = false; });
+  document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { applyTheme(button.dataset.themeChoice); $('#themeModal').hidden = true; toast(`เปลี่ยนเป็นธีม${button.querySelector('strong').textContent}`); }));
   $('#deleteButton').addEventListener('click', deleteActiveNote);
   $('#backupInput').addEventListener('change', async event => { const file = event.target.files[0]; if (file) try { await importBackup(file); } catch (error) { console.error(error); toast(`นำเข้าไม่สำเร็จ: ${error.message}`); } event.target.value = ''; });
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { $(`#${button.dataset.close}`).hidden = true; }));
@@ -500,6 +518,7 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
 }
 async function init() {
+  initTheme();
   bindEvents();
   setupWhiteboard();
   $('#localFileNotice').hidden = location.protocol !== 'file:';

@@ -32,6 +32,7 @@ button, input, textarea, select { font-family: inherit; }
 h1, h2, h3, .title-input, .brand strong { letter-spacing: 0; }
 
 .brand strong { font-size: 19px; }
+.brand-logo { object-fit: contain; background: #fff4d7; padding: 3px; }
 .brand small, .sidebar-bottom { font-size: 12px; }
 .note-item strong { font-size: 14px; }
 .note-item .excerpt, .note-item .date { font-size: 12px; }
@@ -94,6 +95,12 @@ h1, h2, h3, .title-input, .brand strong { letter-spacing: 0; }
   font-size: 12px;
 }
 .sidebar-delete:hover { color: #fff; background: #243554; }
+.theme-options { display:grid; gap:10px; }.theme-options button { display:flex; align-items:center; gap:12px; text-align:left; border:1px solid #e1e7f0; border-radius:12px; background:#fafbfe; padding:12px; }.theme-options button:hover,.theme-options button.selected { border-color:#5267df; background:#f0f3ff; }.theme-options strong,.theme-options small { display:block; }.theme-options strong { font-size:13px; }.theme-options small { color:#7a879a; font-size:11px; margin-top:3px; }.theme-swatch { width:44px; height:38px; border-radius:10px; display:block; flex:none; }.gold-swatch { background:linear-gradient(135deg,#fff2c8,#f2b949); }.focus-swatch { background:linear-gradient(135deg,#152746,#5267df); }.mint-swatch { background:linear-gradient(135deg,#dff8ee,#65bea7); }
+body[data-theme="focus"],body[data-theme="focus"] .workspace { background:#eef2f8; }
+body[data-theme="mint"],body[data-theme="mint"] .workspace { background:#eff7f4; }
+body[data-theme="gold"] .hero { background:linear-gradient(116deg,#263456 0%,#3a496e 57%,#bd8531 100%); } body[data-theme="gold"] .brand-mark { box-shadow:0 7px 18px #080d2155; }
+body[data-theme="mint"] .hero { background:linear-gradient(116deg,#173f48 0%,#246b6b 58%,#4cae90 100%); } body[data-theme="mint"] .primary-button { background:#2f9a83; border-color:#2f9a83; } body[data-theme="mint"] .primary-button:hover { background:#227d6b; }
+body[data-theme="focus"] .hero { background:linear-gradient(116deg,#182844 0%,#233961 60%,#3d4b9f 100%); }
 
 /* Keep the upload and its result visible together on common laptop screens. */
 .editor-scroll { padding-top: 20px; }
