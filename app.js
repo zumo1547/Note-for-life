@@ -5,7 +5,8 @@ const STORE_NOTES = 'notes';
 const STORE_IMAGES = 'images';
 
 function uid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
-function formatDate(value) { return new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)); }
+function currentLanguage() { try { return localStorage.getItem('note-language') === 'en' ? 'en' : 'th'; } catch { return 'th'; } }
+function formatDate(value) { return new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)); }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function fileName(title, ext) { return `${(title || 'โน้ต').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').slice(0, 70)}.${ext}`; }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3000); }
@@ -42,7 +43,7 @@ function applyLanguage(language) {
   set('.brand strong', t.brand); set('.brand small', t.tagline); set('.search-wrap input', '');
   const search = $('.search-wrap input'); if (search) { search.placeholder = t.search; search.setAttribute('aria-label', t.search); }
   set('#newNote', t.newNote); const sectionLabel = document.querySelector('.section-label'); if (sectionLabel?.firstChild) sectionLabel.firstChild.nodeValue = `${t.notes} `; set('#deleteButton', t.delete); set('.sidebar-bottom', `● ${t.saved}`);
-  set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export);
+  set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export); const noteMeta = document.querySelector('.note-meta'); if (noteMeta?.firstChild) noteMeta.firstChild.nodeValue = `${lang === 'en' ? 'Current note' : 'โน้ตปัจจุบัน'} · `;
   const themeNames = lang === 'en' ? ['Warm cream', 'Clean white', 'Midnight blue'] : ['ครีมทอง', 'ขาวสะอาด', 'มืดน้ำเงิน'];
   document.querySelectorAll('#themeSelect option').forEach((option, index) => { option.textContent = themeNames[index] || option.textContent; });
   const modalNames = lang === 'en' ? [['Warm cream', 'A warm notebook feel'], ['Clean white', 'Simple and spacious'], ['Midnight blue', 'Easy on the eyes at night']] : [['ครีมทอง', 'อบอุ่น เหมือนสมุดจดส่วนตัว'], ['ขาวสะอาด', 'เรียบ โล่ง อ่านง่าย'], ['มืดน้ำเงิน', 'สบายตาเมื่ออ่านตอนกลางคืน']];
@@ -51,8 +52,20 @@ function applyLanguage(language) {
   set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
   set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note' : 'สร้างจากสรุปของโน้ตนี้');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
+  const en = lang === 'en';
+  set('.hero-steps span:nth-child(1)', en ? '01 Read a file' : '01 อ่านไฟล์'); set('.hero-steps span:nth-child(2)', en ? '02 Get a summary' : '02 ได้สรุป'); set('.hero-steps span:nth-child(3)', en ? '03 Remember it' : '03 จำได้ง่าย');
+  set('.file-drop strong', en ? 'Drop a file here or click to choose' : 'วางไฟล์ที่นี่ หรือคลิกเพื่อเลือก'); set('.file-drop small', en ? 'TXT · MD · PDF · Images | up to 25 MB each' : 'TXT · MD · PDF · รูปภาพ | สูงสุด 25 MB ต่อไฟล์'); set('#uploadStatus', en ? 'Choose a file and the summary will appear below' : 'เลือกไฟล์แล้วรอสักครู่ สรุปจะปรากฏด้านล่าง');
+  set('.summary-head strong', en ? 'Key points' : 'ใจความสำคัญ'); set('#copySummary', en ? 'Copy' : 'คัดลอก'); set('#downloadSummary', en ? 'Download summary' : 'ดาวน์โหลดสรุป'); set('#localAiButton', en ? '✨ Improve with local AI' : '✨ ปรับสรุปด้วย AI ในเครื่อง'); const styleLabel = document.querySelector('.ai-style-picker'), deviceLabel = document.querySelector('.ai-device-picker'); if (styleLabel?.firstChild) styleLabel.firstChild.nodeValue = en ? 'Style ' : 'รูปแบบ '; if (deviceLabel?.firstChild) deviceLabel.firstChild.nodeValue = en ? 'Run on ' : 'ใช้เครื่อง ';
+  const styles = en ? ['Easy study notes', 'Work summary', 'Explain like a friend'] : ['อ่านสอบเข้าใจง่าย', 'สรุปงานเป็นข้อ ๆ', 'อธิบายเหมือนเพื่อนเล่า']; document.querySelectorAll('#aiStyle option').forEach((option, index) => { option.textContent = styles[index]; });
+  const devices = en ? ['Automatic', 'Graphics card (WebGPU)', 'CPU on this device'] : ['อัตโนมัติ', 'การ์ดจอ (WebGPU)', 'CPU ในเครื่อง']; document.querySelectorAll('#aiDeviceMode option').forEach((option, index) => { option.textContent = devices[index]; });
+  set('#insightHeading', en ? 'Make it easier to remember' : 'อ่านให้จำง่าย'); set('.insight-section .section-head p', en ? 'Key points and relationships from your text' : 'ระบบแยกประเด็นสำคัญและจัดความสัมพันธ์จากข้อความ'); set('#refreshInsights', en ? 'Refresh' : 'จัดใหม่'); set('.highlight-tag', en ? 'Key point' : 'ประเด็นสำคัญ');
+  set('.dropzone', en ? 'Drop an image here, or click the text area and press Ctrl+V' : 'ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V'); set('.source-section .editor-foot', en ? 'The original stays intact · Auto-saved' : 'ต้นฉบับเก็บไว้ครบ · บันทึกอัตโนมัติ'); set('.whiteboard-section .section-head p', en ? 'Use Apple Pencil or a mouse. Finger touches are ignored.' : 'ใช้ Apple Pencil หรือเมาส์วาดได้ ฝ่ามือจะไม่ถูกนับเป็นเส้น'); set('.whiteboard-section .editor-foot', en ? 'Auto-saved · Landscape iPad opens the full writing space' : 'บันทึกอัตโนมัติ · iPad แนวนอนจะเปิดพื้นที่เขียนเต็มจอ');
+  const titleInput = $('#titleInput'), summaryInput = $('#summaryInput'), bodyInput = $('#bodyInput'); if (titleInput) { titleInput.placeholder = en ? 'Name this note, e.g. Chapter 1: Information systems' : 'ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ'; titleInput.setAttribute('aria-label', en ? 'Note title' : 'ชื่อโน้ต'); } if (summaryInput) summaryInput.placeholder = en ? 'Drop a PDF above and the summary will appear here' : 'วาง PDF ด้านบน แล้วสรุปจะปรากฏที่นี่'; if (bodyInput) { bodyInput.placeholder = en ? 'Type or paste text here, or add a PDF above...' : 'พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน...'; bodyInput.setAttribute('aria-label', en ? 'Note content' : 'เนื้อหาโน้ต'); }
+  set('#summaryMethod', en ? 'Waiting for a file or text' : 'รอไฟล์หรือข้อความ'); set('#localAiStatus', en ? 'No API key · text stays on this device' : 'ไม่ต้องมี API key · ข้อความจะถูกประมวลผลในเครื่อง');
+  set('#themeTitle', en ? 'Choose your note atmosphere' : 'เลือกบรรยากาศของโน้ต'); set('#themeModal > section > p', en ? 'Themes change the background, cards, text, buttons, and writing areas.' : 'ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน');
   try { localStorage.setItem('note-language', lang); } catch {}
   const select = $('#languageSelect'); if (select) select.value = lang;
+  if (state.notes?.length) { renderList(); renderInsights(); }
 }
 function initLanguage() { let language = ''; try { language = localStorage.getItem('note-language') || ''; } catch {} if (!language) language = navigator.language?.toLowerCase().startsWith('th') ? 'th' : 'en'; applyLanguage(language); }
 
@@ -101,7 +114,8 @@ function renderList() {
   const term = $('#searchInput').value.trim().toLocaleLowerCase();
   const filtered = [...state.notes].sort((a, b) => b.updated - a.updated).filter(note => `${note.title} ${note.body} ${note.summary}`.toLocaleLowerCase().includes(term));
   $('#noteCount').textContent = state.notes.length;
-  $('#noteList').innerHTML = filtered.length ? filtered.map(note => `<div class="note-item ${note.id === state.activeId ? 'active' : ''}" role="listitem" data-id="${escapeHtml(note.id)}" tabindex="0"><strong>${escapeHtml(note.title || 'โน้ตไม่มีชื่อ')}</strong><span class="excerpt">${escapeHtml(note.body.trim().replace(/\s+/g, ' ').slice(0, 95) || 'เริ่มเขียนเนื้อหา...')}</span><span class="date">${formatDate(note.updated)}</span></div>`).join('') : '<div class="note-list-empty">ยังไม่พบโน้ต</div>';
+  const en = currentLanguage() === 'en';
+  $('#noteList').innerHTML = filtered.length ? filtered.map(note => `<div class="note-item ${note.id === state.activeId ? 'active' : ''}" role="listitem" data-id="${escapeHtml(note.id)}" tabindex="0"><strong>${escapeHtml(note.title || (en ? 'Untitled note' : 'โน้ตไม่มีชื่อ'))}</strong><span class="excerpt">${escapeHtml(note.body.trim().replace(/\s+/g, ' ').slice(0, 95) || (en ? 'Start writing...' : 'เริ่มเขียนเนื้อหา...'))}</span><span class="date">${formatDate(note.updated)}</span></div>`).join('') : `<div class="note-list-empty">${en ? 'No notes found' : 'ยังไม่พบโน้ต'}</div>`;
 }
 async function selectNote(id) {
   if (state.activeId !== id) await flushSave();
@@ -112,9 +126,9 @@ async function selectNote(id) {
   $('#bodyInput').value = note.body;
   $('#summaryInput').value = note.summary;
   $('#summaryInput').hidden = false;
-  $('#breadcrumbTitle').textContent = note.title || 'โน้ตใหม่';
+  $('#breadcrumbTitle').textContent = note.title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่');
   $('#dateLabel').textContent = formatDate(note.created);
-  $('#summaryMethod').textContent = note.summary ? 'บันทึกแล้ว · แก้ไขได้' : 'พร้อมสร้าง';
+  $('#summaryMethod').textContent = note.summary ? (currentLanguage() === 'en' ? 'Saved · editable' : 'บันทึกแล้ว · แก้ไขได้') : (currentLanguage() === 'en' ? 'Ready to create' : 'พร้อมสร้าง');
   updateCount();
   renderList();
   renderImportReview();
@@ -347,13 +361,13 @@ function renderInsights() {
   if (!grid || !map) return;
   if (!points.length) {
     if (section) section.hidden = true;
-    grid.innerHTML = '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>';
-    map.innerHTML = '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>';
+    grid.innerHTML = currentLanguage() === 'en' ? '<div class="insight-empty">Add a PDF or some text and the highlights will appear here.</div>' : '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>';
+    map.innerHTML = currentLanguage() === 'en' ? '<div class="mindmap-empty">There is not enough text for a mind map yet.</div>' : '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>';
     return;
   }
   if (section) section.hidden = false;
   const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
-  grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">ประเด็นสำคัญ</span></article>`).join('');
+  grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">${currentLanguage() === 'en' ? 'Key point' : 'ประเด็นสำคัญ'}</span></article>`).join('');
   const title = activeNote()?.title?.trim() || 'โน้ตนี้';
   const positions = [
     { x: 30, y: 52 }, { x: 700, y: 52 }, { x: 20, y: 330 },
@@ -491,6 +505,8 @@ async function runLocalAi({ automatic = false } = {}) {
   button.disabled = true;
   $('#localAiStatus').textContent = automatic ? 'AI กำลังปรับสรุปให้อัตโนมัติ...' : 'กำลังเปิด AI ในเครื่อง...';
   try {
+    const deviceMode = $('#aiDeviceMode')?.value || 'auto';
+    if (deviceMode === 'cpu') throw new Error('ผู้ใช้เลือกโหมด CPU');
     const { summarizeOnDevice } = await import('./local-ai.mjs');
     const style = $('#aiStyle')?.value || 'study';
     const summary = await summarizeOnDevice(source, localSummary(source), message => {
@@ -633,6 +649,7 @@ function bindEvents() {
   $('#refreshInsights').addEventListener('click', renderInsights);
   $('#localAiButton').addEventListener('click', () => runLocalAi());
   $('#aiStyle').addEventListener('change', () => { try { localStorage.setItem('note-ai-style', $('#aiStyle').value); } catch {} });
+  $('#aiDeviceMode').addEventListener('change', event => { try { localStorage.setItem('note-ai-device', event.target.value); } catch {} });
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#penTool').addEventListener('click', () => setBoardTool('pen'));
   $('#eraserTool').addEventListener('click', () => setBoardTool('eraser'));
@@ -662,13 +679,13 @@ async function init() {
   initTheme();
   initLanguage();
   bindEvents();
-  try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; } catch {}
+  try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; $('#aiDeviceMode').value = localStorage.getItem('note-ai-device') || 'auto'; } catch {}
   setupWhiteboard();
   syncBoardOrientation();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
   let webGpuReady = Boolean(navigator.gpu);
   try { if (webGpuReady) webGpuReady = Boolean(await navigator.gpu.requestAdapter()); } catch { webGpuReady = false; }
-  if (!webGpuReady) $('#localAiStatus').textContent = 'ไม่พบ WebGPU · กดปุ่มเพื่อใช้ AI ในเครื่องโหมดเบา (CPU)';
+  if (!webGpuReady) $('#localAiStatus').textContent = currentLanguage() === 'en' ? 'WebGPU not found · the button will use the light CPU mode' : 'ไม่พบ WebGPU · กดปุ่มเพื่อใช้ AI ในเครื่องโหมดเบา (CPU)';
   try { state.db = await openDb(); state.notes = await getAllNotes(); if (!state.notes.length) { const note = newBlankNote(); state.notes.push(note); await putNote(note); } await selectNote([...state.notes].sort((a,b) => b.updated-a.updated)[0].id); setSaveStatus('บันทึกแล้ว'); }
   catch (error) { console.error(error); setSaveStatus('จัดเก็บไม่ได้'); toast('เปิดที่เก็บข้อมูลไม่สำเร็จ กรุณาใช้เบราว์เซอร์ปกติ'); }
 }
