@@ -638,7 +638,7 @@ function bindEvents() {
   $('#summaryButton').addEventListener('click', generateSummary);
   $('#refreshInsights').addEventListener('click', renderInsights);
   $('#mindmapAdd').addEventListener('click', () => { const note = activeNote(); if (!note) return; const nodes = note.mindmap?.nodes || []; nodes.push({ id: uid(), text: 'หัวข้อใหม่ แก้ไขได้', type: $('#mindmapShape').value || 'card', x: 450, y: 260 }); note.mindmap = { nodes }; putNote(note).then(() => { renderInsights(); toast('เพิ่มหัวข้อในแผนผังแล้ว'); }); });
-  $('#mindmapReset').addEventListener('click', () => { const note = activeNote(); if (!note) return; note.mindmap = null; putNote(note).then(() => { renderInsights(); toast('จัดแผนผังจากสรุปใหม่แล้ว'); }); });
+  $('#mindmapReset').addEventListener('click', () => { const note = activeNote(), map = $('#mindmap'); if (!note) return; if (map) map.innerHTML = ''; note.mindmap = null; putNote(note).then(() => { renderInsights(); toast('ล้างเส้นและจัดแผนผังจากสรุปใหม่แล้ว'); }); });
   $('#localAiButton').addEventListener('click', () => runLocalAi());
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#penTool').addEventListener('click', () => setBoardTool('pen'));
