@@ -22,7 +22,7 @@ function looksCorruptThai(text) {
   return letters > 180 && thai < 3 && /[ก-ฮ]/.test(sample) === false && /[\u0E00-\u0E7F]/.test(sample) === false;
 }
 function applyTheme(theme) {
-  const allowed = ['gold', 'focus', 'mint'];
+  const allowed = ['gold', 'white', 'blue', 'dark', 'mint'];
   const selected = allowed.includes(theme) ? theme : 'gold';
   document.body.dataset.theme = selected;
   const select = $('#themeSelect'); if (select) select.value = selected;
@@ -372,9 +372,10 @@ async function runLocalAi({ automatic = false } = {}) {
   $('#localAiStatus').textContent = automatic ? 'AI กำลังปรับสรุปให้อัตโนมัติ...' : 'กำลังเปิด AI ในเครื่อง...';
   try {
     const { summarizeOnDevice } = await import('./local-ai.mjs');
+    const style = $('#aiStyle')?.value || 'study';
     const summary = await summarizeOnDevice(source, localSummary(source), message => {
       $('#localAiStatus').textContent = message;
-    });
+    }, { title: note.title, style });
     if (state.activeId !== noteId || activeNote()?.body?.trim() !== source) return;
     $('#summaryInput').value = summary;
     $('#summaryMethod').textContent = 'สรุปด้วย AI ในเครื่อง · แก้ไขได้';
@@ -501,6 +502,7 @@ function bindEvents() {
   $('#summaryButton').addEventListener('click', generateSummary);
   $('#refreshInsights').addEventListener('click', renderInsights);
   $('#localAiButton').addEventListener('click', () => runLocalAi());
+  $('#aiStyle').addEventListener('change', () => { try { localStorage.setItem('note-ai-style', $('#aiStyle').value); } catch {} });
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#copySummary').addEventListener('click', async () => { const summary = $('#summaryInput').value.trim(); if (!summary) return toast('ยังไม่มีสรุป'); try { await navigator.clipboard.writeText(summary); toast('คัดลอกสรุปแล้ว'); } catch { toast('คัดลอกไม่สำเร็จ'); } });
   $('#downloadSummary').addEventListener('click', () => exportNote('summary-md'));
@@ -522,6 +524,7 @@ function bindEvents() {
 async function init() {
   initTheme();
   bindEvents();
+  try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; } catch {}
   setupWhiteboard();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
   if (!navigator.gpu) {
