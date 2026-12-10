@@ -50,7 +50,7 @@ function applyLanguage(language) {
   document.querySelectorAll('[data-theme-choice]').forEach((button, index) => { const strong = button.querySelector('strong'), small = button.querySelector('small'); if (strong) strong.textContent = modalNames[index][0]; if (small) small.textContent = modalNames[index][1]; });
   set('.hero h1', t.hero); set('.hero p', t.heroSub); set('.hero-actions a:nth-child(1)', t.addFile); set('.hero-actions a:nth-child(2)', t.seeSummary); set('.hero-actions a:nth-child(3)', t.writeBoard);
   set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
-  set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note' : 'สร้างจากสรุปของโน้ตนี้');
+  set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note · drag nodes to arrange' : 'สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้'); set('#mindmapAdd', lang === 'en' ? '+ Add node' : '＋ เพิ่มก้อน'); set('#mindmapReset', lang === 'en' ? 'Reset layout' : 'จัดใหม่');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
   const en = lang === 'en';
   set('.hero-steps span:nth-child(1)', en ? '01 Read a file' : '01 อ่านไฟล์'); set('.hero-steps span:nth-child(2)', en ? '02 Get a summary' : '02 ได้สรุป'); set('.hero-steps span:nth-child(3)', en ? '03 Remember it' : '03 จำได้ง่าย');
@@ -58,6 +58,7 @@ function applyLanguage(language) {
   set('.summary-head strong', en ? 'Key points' : 'ใจความสำคัญ'); set('#copySummary', en ? 'Copy' : 'คัดลอก'); set('#downloadSummary', en ? 'Download summary' : 'ดาวน์โหลดสรุป'); set('#localAiButton', en ? '✨ Improve with local AI' : '✨ ปรับสรุปด้วย AI ในเครื่อง'); const styleLabel = document.querySelector('.ai-style-picker'), deviceLabel = document.querySelector('.ai-device-picker'); if (styleLabel?.firstChild) styleLabel.firstChild.nodeValue = en ? 'Style ' : 'รูปแบบ '; if (deviceLabel?.firstChild) deviceLabel.firstChild.nodeValue = en ? 'Run on ' : 'ใช้เครื่อง ';
   const styles = en ? ['Easy study notes', 'Work summary', 'Explain like a friend'] : ['อ่านสอบเข้าใจง่าย', 'สรุปงานเป็นข้อ ๆ', 'อธิบายเหมือนเพื่อนเล่า']; document.querySelectorAll('#aiStyle option').forEach((option, index) => { option.textContent = styles[index]; });
   const devices = en ? ['Automatic', 'Graphics card (WebGPU)', 'CPU on this device'] : ['อัตโนมัติ', 'การ์ดจอ (WebGPU)', 'CPU ในเครื่อง']; document.querySelectorAll('#aiDeviceMode option').forEach((option, index) => { option.textContent = devices[index]; });
+  const shapes = en ? ['Card', 'Cloud', 'Diamond', 'Pill'] : ['การ์ด', 'ก้อนเมฆ', 'เพชร', 'วงรี']; document.querySelectorAll('#mindmapShape option').forEach((option, index) => { option.textContent = shapes[index]; });
   set('#insightHeading', en ? 'Make it easier to remember' : 'อ่านให้จำง่าย'); set('.insight-section .section-head p', en ? 'Key points and relationships from your text' : 'ระบบแยกประเด็นสำคัญและจัดความสัมพันธ์จากข้อความ'); set('#refreshInsights', en ? 'Refresh' : 'จัดใหม่'); set('.highlight-tag', en ? 'Key point' : 'ประเด็นสำคัญ');
   set('.dropzone', en ? 'Drop an image here, or click the text area and press Ctrl+V' : 'ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V'); set('.source-section .editor-foot', en ? 'The original stays intact · Auto-saved' : 'ต้นฉบับเก็บไว้ครบ · บันทึกอัตโนมัติ'); set('.whiteboard-section .section-head p', en ? 'Use Apple Pencil or a mouse. Finger touches are ignored.' : 'ใช้ Apple Pencil หรือเมาส์วาดได้ ฝ่ามือจะไม่ถูกนับเป็นเส้น'); set('.whiteboard-section .editor-foot', en ? 'Auto-saved · Landscape iPad opens the full writing space' : 'บันทึกอัตโนมัติ · iPad แนวนอนจะเปิดพื้นที่เขียนเต็มจอ');
   set('.images-section .section-head p', en ? 'Images from your clipboard or files' : 'รูปจากคลิปบอร์ดหรือไฟล์ของคุณ'); const colorLabel = document.querySelector('.color-picker'); if (colorLabel?.firstChild) colorLabel.firstChild.nodeValue = en ? 'Color ' : 'สี '; const colorInput = $('#boardColor'); if (colorInput) colorInput.setAttribute('aria-label', en ? 'Pen color' : 'สีปากกา');
@@ -360,43 +361,30 @@ function insightPoints() {
   return merged.filter(Boolean).slice(0, 6);
 }
 function renderInsights() {
-  const points = insightPoints();
-  const grid = $('#highlightGrid'), map = $('#mindmap'), section = $('#insightSection');
+  const points = insightPoints(), grid = $('#highlightGrid'), map = $('#mindmap'), section = $('#insightSection');
   if (!grid || !map) return;
-  if (!points.length) {
-    if (section) section.hidden = true;
-    grid.innerHTML = currentLanguage() === 'en' ? '<div class="insight-empty">Add a PDF or some text and the highlights will appear here.</div>' : '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>';
-    map.innerHTML = currentLanguage() === 'en' ? '<div class="mindmap-empty">There is not enough text for a mind map yet.</div>' : '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>';
-    return;
-  }
+  if (!points.length) { if (section) section.hidden = true; grid.innerHTML = '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>'; map.innerHTML = '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>'; return; }
   if (section) section.hidden = false;
   const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
-  grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">${currentLanguage() === 'en' ? 'Key point' : 'ประเด็นสำคัญ'}</span></article>`).join('');
-  const title = activeNote()?.title?.trim() || 'โน้ตนี้';
-  const positions = [
-    { x: 12, y: 52 }, { x: 718, y: 52 }, { x: 12, y: 406 },
-    { x: 718, y: 406 }, { x: 365, y: 10 }, { x: 365, y: 448 }
-  ];
-  const center = { x: 450, y: 260 }, nodeWidth = 170, nodeHeight = 62;
-  const lines = points.slice(0, 6).map((_, index) => {
-    const p = positions[index];
-    return `<line x1="${center.x}" y1="${center.y}" x2="${p.x + nodeWidth / 2}" y2="${p.y + nodeHeight / 2}" />`;
-  }).join('');
-  const nodes = points.slice(0, 6).map((point, index) => {
-    const p = positions[index];
-    return `<div class="mindmap-node mindmap-node-${index + 1}" style="left:${p.x}px;top:${p.y}px"><span>${index + 1}</span><strong>${escapeHtml(point.replace(/^•\s*/, '').slice(0, 72))}</strong></div>`;
-  }).join('');
-  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 900 520" aria-hidden="true">${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 34))}</div><div class="mindmap-branches">${nodes}</div></div>`;
-  requestAnimationFrame(() => { map.scrollLeft = Math.max(0, (map.scrollWidth - map.clientWidth) / 2); map.scrollTop = Math.max(0, (map.scrollHeight - map.clientHeight) / 2); });
-  if (!map.dataset.panBound) {
-    map.dataset.panBound = '1';
-    let dragging = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
-    map.addEventListener('pointerdown', event => { if (event.target.closest('.mindmap-node')) return; dragging = true; map.classList.add('is-panning'); startX = event.clientX; startY = event.clientY; scrollLeft = map.scrollLeft; scrollTop = map.scrollTop; map.setPointerCapture(event.pointerId); });
-    map.addEventListener('pointermove', event => { if (!dragging) return; map.scrollLeft = scrollLeft - (event.clientX - startX); map.scrollTop = scrollTop - (event.clientY - startY); event.preventDefault(); });
-    const stop = () => { dragging = false; map.classList.remove('is-panning'); };
-    map.addEventListener('pointerup', stop); map.addEventListener('pointercancel', stop); map.addEventListener('lostpointercapture', stop);
-  }
+  grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">ประเด็นสำคัญ</span></article>`).join('');
+  const note = activeNote(), title = note?.title?.trim() || 'โน้ตนี้', center = { x: 550, y: 350 }, defaultPos = [{ x: 80, y: 90 }, { x: 850, y: 90 }, { x: 80, y: 510 }, { x: 850, y: 510 }, { x: 410, y: 35 }, { x: 410, y: 610 }];
+  const saved = Array.isArray(note?.mindmap?.nodes) ? note.mindmap.nodes : points.slice(0, 6).map((point, index) => ({ id: uid(), text: point.replace(/^•\s*/, '').slice(0, 180), type: 'card', x: defaultPos[index].x, y: defaultPos[index].y }));
+  if (note && !note.mindmap) { note.mindmap = { nodes: saved }; putNote(note).catch(() => {}); }
+  const lines = saved.map(node => `<line x1="${center.x}" y1="${center.y}" x2="${Number(node.x) + 100}" y2="${Number(node.y) + 38}" />`).join('');
+  const nodes = saved.map((node, index) => `<div class="mindmap-node shape-${escapeHtml(node.type || 'card')}" data-map-id="${escapeHtml(node.id)}" style="left:${Number(node.x) || 0}px;top:${Number(node.y) || 0}px"><span>${index + 1}</span><div class="map-edit" contenteditable="true" spellcheck="true">${escapeHtml(node.text || '')}</div><button class="map-delete" data-map-delete="${escapeHtml(node.id)}" aria-label="ลบหัวข้อนี้">×</button></div>`).join('');
+  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 1100 760" aria-hidden="true">${lines}</svg><div class="mindmap-center" style="left:${center.x}px;top:${center.y}px">${escapeHtml(title.slice(0, 44))}</div>${nodes}</div>`;
+  if (!map.dataset.editorBound) setupMindmapEditor(map);
 }
+function saveMindmap() { const note = activeNote(), map = $('#mindmap'); if (!note || !map) return; note.mindmap = { nodes: [...map.querySelectorAll('[data-map-id]')].map(el => ({ id: el.dataset.mapId, text: el.querySelector('.map-edit')?.textContent.trim() || '', type: [...el.classList].find(item => item.startsWith('shape-'))?.slice(6) || 'card', x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 })) }; note.updated = Date.now(); putNote(note).then(renderList).catch(console.error); }
+function setupMindmapEditor(map) {
+  map.dataset.editorBound = '1'; let drag = null, pan = null;
+  map.addEventListener('pointerdown', event => { const node = event.target.closest('[data-map-id]'); if (node && !event.target.closest('.map-edit,.map-delete')) { drag = { node, x: event.clientX, y: event.clientY, left: parseFloat(node.style.left) || 0, top: parseFloat(node.style.top) || 0 }; node.setPointerCapture(event.pointerId); event.preventDefault(); } else if (!node) { pan = { x: event.clientX, y: event.clientY, left: map.scrollLeft, top: map.scrollTop }; map.setPointerCapture(event.pointerId); } });
+  map.addEventListener('pointermove', event => { if (drag) { drag.node.style.left = `${Math.max(0, Math.min(900, drag.left + event.clientX - drag.x))}px`; drag.node.style.top = `${Math.max(0, Math.min(680, drag.top + event.clientY - drag.y))}px`; updateMindmapLines(map); } else if (pan) { map.scrollLeft = pan.left - (event.clientX - pan.x); map.scrollTop = pan.top - (event.clientY - pan.y); event.preventDefault(); } });
+  const stop = () => { if (drag) saveMindmap(); drag = null; pan = null; }; map.addEventListener('pointerup', stop); map.addEventListener('pointercancel', stop); map.addEventListener('lostpointercapture', stop);
+  map.addEventListener('input', event => { if (event.target.closest('.map-edit')) { clearTimeout(map.saveTimer); map.saveTimer = setTimeout(saveMindmap, 350); } });
+  map.addEventListener('click', event => { const button = event.target.closest('[data-map-delete]'); if (!button) return; button.closest('[data-map-id]')?.remove(); updateMindmapLines(map); saveMindmap(); });
+}
+function updateMindmapLines(map) { const center = { x: 550, y: 350 }; const lines = [...map.querySelectorAll('[data-map-id]')].map(node => `<line x1="${center.x}" y1="${center.y}" x2="${(parseFloat(node.style.left) || 0) + 100}" y2="${(parseFloat(node.style.top) || 0) + 38}" />`).join(''); const svg = map.querySelector('.mindmap-lines'); if (svg) svg.innerHTML = lines; }
 function boardContext() {
   const canvas = $('#whiteboard');
   return canvas ? canvas.getContext('2d') : null;
@@ -649,6 +637,8 @@ function bindEvents() {
   }
   $('#summaryButton').addEventListener('click', generateSummary);
   $('#refreshInsights').addEventListener('click', renderInsights);
+  $('#mindmapAdd').addEventListener('click', () => { const note = activeNote(); if (!note) return; const nodes = note.mindmap?.nodes || []; nodes.push({ id: uid(), text: 'หัวข้อใหม่ แก้ไขได้', type: $('#mindmapShape').value || 'card', x: 450, y: 260 }); note.mindmap = { nodes }; putNote(note).then(() => { renderInsights(); toast('เพิ่มหัวข้อในแผนผังแล้ว'); }); });
+  $('#mindmapReset').addEventListener('click', () => { const note = activeNote(); if (!note) return; note.mindmap = null; putNote(note).then(() => { renderInsights(); toast('จัดแผนผังจากสรุปใหม่แล้ว'); }); });
   $('#localAiButton').addEventListener('click', () => runLocalAi());
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#penTool').addEventListener('click', () => setBoardTool('pen'));
