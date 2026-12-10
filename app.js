@@ -339,14 +339,15 @@ function renderWhiteboard({ preserve = false } = {}) {
   canvas.style.height = `${height}px`;
   const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, width, height);
   if (old) { const image = new Image(); image.onload = () => ctx.drawImage(image, 0, 0, width, height); image.src = old; }
-  canvas.dataset.ready = '1';
+  canvas.dataset.logicalWidth = String(width); canvas.dataset.logicalHeight = String(height); canvas.dataset.ready = '1';
 }
 function saveWhiteboard() { const note = activeNote(), canvas = $('#whiteboard'); if (!note || !canvas?.dataset.ready) return; note.whiteboard = canvas.toDataURL('image/png'); note.updated = Date.now(); putNote(note).then(() => renderList()).catch(error => console.error(error)); }
 function clearWhiteboard() { const canvas = $('#whiteboard'), ctx = boardContext(); if (!canvas || !ctx) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); saveWhiteboard(); }
 function setupWhiteboard() {
   const canvas = $('#whiteboard'); if (!canvas) return;
   let drawing = false;
-  const point = event => { const rect = canvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height }; };
+  // The drawing context is scaled for Retina displays, so pointer coordinates must stay in logical CSS pixels.
+  const point = event => { const rect = canvas.getBoundingClientRect(); const width = Number(canvas.dataset.logicalWidth) || rect.width; const height = Number(canvas.dataset.logicalHeight) || rect.height; return { x: (event.clientX - rect.left) * width / rect.width, y: (event.clientY - rect.top) * height / rect.height }; };
   canvas.addEventListener('pointerdown', event => { drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = 4; ctx.lineCap = 'round'; });
   canvas.addEventListener('pointermove', event => { if (!drawing) return; const p = point(event), ctx = boardContext(); ctx.lineTo(p.x, p.y); ctx.stroke(); });
   canvas.addEventListener('pointerup', () => { if (drawing) { drawing = false; saveWhiteboard(); } });
