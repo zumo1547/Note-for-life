@@ -22,7 +22,7 @@ function looksCorruptThai(text) {
   return letters > 180 && thai < 3 && /[ก-ฮ]/.test(sample) === false && /[\u0E00-\u0E7F]/.test(sample) === false;
 }
 function applyTheme(theme) {
-  const allowed = ['gold', 'white', 'blue', 'dark', 'mint'];
+  const allowed = ['cream', 'white', 'dark'];
   const selected = allowed.includes(theme) ? theme : 'gold';
   document.body.dataset.theme = selected;
   const select = $('#themeSelect'); if (select) select.value = selected;
@@ -255,7 +255,7 @@ async function stageFiles(fileList) {
   if (!added) return;
   await generateSummary();
   setUploadStatus(`อ่านและสรุปแล้ว ${pending.entries.length} ไฟล์${failed ? ` · มี ${failed} ไฟล์ที่อ่านไม่สำเร็จ` : ''}`, failed ? 'error' : 'done');
-  try { if (localStorage.getItem('note-local-ai-enabled') === '1') runLocalAi({ automatic: true }); } catch {}
+  // AI is user-triggered only. This keeps import predictable and prevents two summaries racing each other.
 }
 async function applyImported({ auto = false } = {}) {
   const pending = pendingForActiveNote(); if (!pending || state.importBusy) return;
@@ -311,13 +311,15 @@ function insightPoints() {
 }
 function renderInsights() {
   const points = insightPoints();
-  const grid = $('#highlightGrid'), map = $('#mindmap');
+  const grid = $('#highlightGrid'), map = $('#mindmap'), section = $('#insightSection');
   if (!grid || !map) return;
   if (!points.length) {
+    if (section) section.hidden = true;
     grid.innerHTML = '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>';
     map.innerHTML = '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>';
     return;
   }
+  if (section) section.hidden = false;
   const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
   grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">ประเด็นสำคัญ</span></article>`).join('');
   const title = activeNote()?.title?.trim() || 'โน้ตนี้';
@@ -327,12 +329,12 @@ function boardContext() {
   const canvas = $('#whiteboard');
   return canvas ? canvas.getContext('2d') : null;
 }
-function renderWhiteboard() {
+function renderWhiteboard({ preserve = false } = {}) {
   const canvas = $('#whiteboard'); if (!canvas) return;
   const box = canvas.getBoundingClientRect(), ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
   const width = Math.max(300, Math.floor(box.width || canvas.parentElement.clientWidth || 600));
   const height = Math.max(240, Math.floor(box.height || 300));
-  const old = activeNote()?.whiteboard;
+  const old = preserve && canvas.dataset.ready === '1' ? canvas.toDataURL('image/png') : activeNote()?.whiteboard;
   canvas.width = width * ratio; canvas.height = height * ratio;
   canvas.style.height = `${height}px`;
   const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, width, height);
@@ -345,7 +347,7 @@ function setupWhiteboard() {
   const canvas = $('#whiteboard'); if (!canvas) return;
   let drawing = false;
   const point = event => { const rect = canvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height }; };
-  canvas.addEventListener('pointerdown', event => { drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = 4 * (canvas.width / Math.max(300, canvas.getBoundingClientRect().width)); ctx.lineCap = 'round'; });
+  canvas.addEventListener('pointerdown', event => { drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = 4; ctx.lineCap = 'round'; });
   canvas.addEventListener('pointermove', event => { if (!drawing) return; const p = point(event), ctx = boardContext(); ctx.lineTo(p.x, p.y); ctx.stroke(); });
   canvas.addEventListener('pointerup', () => { if (drawing) { drawing = false; saveWhiteboard(); } });
   canvas.addEventListener('pointercancel', () => { drawing = false; saveWhiteboard(); });
@@ -516,7 +518,7 @@ function bindEvents() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.hidden = true; }));
   document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => exportNote(button.dataset.export).catch(error => { console.error(error); toast('ส่งออกไม่สำเร็จ'); })));
   $('#menuButton').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-  window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(renderWhiteboard, 160); });
+  window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(() => renderWhiteboard({ preserve: true }), 160); });
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
