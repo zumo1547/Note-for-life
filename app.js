@@ -497,6 +497,7 @@ async function generateSummary() {
   queueSave();
   await flushSave();
   renderInsights();
+  await runLocalAi({ automatic: true });
   $('#summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function runLocalAi({ automatic = false } = {}) {
@@ -508,45 +509,33 @@ async function runLocalAi({ automatic = false } = {}) {
   if (button.disabled) return;
   button.disabled = true;
   $('#localAiStatus').textContent = automatic ? 'AI กำลังปรับสรุปให้อัตโนมัติ...' : 'กำลังเปิด AI ในเครื่อง...';
-  let provider = $('#aiProvider')?.value || 'browser';
   try {
-    provider = $('#aiProvider')?.value || 'browser';
-    const style = $('#aiStyle')?.value || 'study';
-    let summary;
-    if (provider === 'ollama') {
+    let summary, provider = 'ollama';
+    try {
       const { summarizeWithOllama } = await import('./ollama-ai.mjs');
-      summary = await summarizeWithOllama(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, { style, endpoint: $('#ollamaEndpoint')?.value });
-    } else {
-    const deviceMode = $('#aiDeviceMode')?.value || 'auto';
-    if (deviceMode === 'cpu') throw new Error('ผู้ใช้เลือกโหมด CPU');
-    const { summarizeOnDevice } = await import('./local-ai.mjs');
-    summary = await summarizeOnDevice(source, localSummary(source), message => {
-      $('#localAiStatus').textContent = message;
-    }, { title: note.title, style });
+      summary = await summarizeWithOllama(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, {});
+    } catch (ollamaError) {
+      provider = 'browser';
+      $('#localAiStatus').textContent = 'กำลังลอง AI ในเบราว์เซอร์...';
+      try {
+        const { summarizeOnDevice } = await import('./local-ai.mjs');
+        summary = await summarizeOnDevice(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, { title: note.title, style: 'study' });
+      } catch (browserError) {
+        provider = 'cpu';
+        summary = localSummary(source);
+        $('#localAiStatus').textContent = 'ใช้โหมดสรุปเบาในเครื่องแล้ว';
+      }
     }
     if (state.activeId !== noteId || activeNote()?.body?.trim() !== source) return;
     $('#summaryInput').value = summary;
     $('#summaryMethod').textContent = provider === 'ollama' ? 'สรุปด้วย Ollama · OpenThai 2.0 · แก้ไขได้' : 'สรุปด้วย AI ในเครื่อง · แก้ไขได้';
     queueSave();
     await flushSave();
-    $('#localAiStatus').textContent = provider === 'ollama' ? 'OpenThai 2.0 สรุปเสร็จแล้ว · ข้อมูลส่งเฉพาะ Ollama ในเครื่อง' : 'AI สรุปเสร็จแล้ว · ข้อความไม่ได้ส่งไปเซิร์ฟเวอร์';
+    $('#localAiStatus').textContent = provider === 'ollama' ? 'สรุปด้วย OpenThai 2.0 ในเครื่องแล้ว' : provider === 'browser' ? 'สรุปด้วย AI ในเบราว์เซอร์แล้ว' : 'สรุปในเครื่องโหมดเบาแล้ว';
     $('#summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
     try { localStorage.setItem('note-local-ai-enabled', '1'); } catch {}
-  } catch (error) {
-    console.error(error);
-    // WebLLM needs WebGPU for the full language model. Keep the workflow useful on
-    // older PCs and iPads by falling back to the on-device extractive engine.
-    const fallback = localSummary(source);
-    if (state.activeId === noteId && fallback.trim()) {
-      $('#summaryInput').value = fallback;
-      $('#summaryMethod').textContent = 'สรุปในเครื่องโหมดเบา · แก้ไขได้';
-      queueSave(); await flushSave(); renderInsights();
-      $('#localAiStatus').textContent = 'เครื่องนี้ไม่มี WebGPU · ใช้โหมดเบา CPU ในเบราว์เซอร์แล้ว';
-    } else {
-      $('#localAiStatus').textContent = `ใช้ AI ในเครื่องไม่สำเร็จ: ${error.message} · สรุปอัตโนมัติยังอยู่`;
-    }
-    try { localStorage.removeItem('note-local-ai-enabled'); } catch {}
-  } finally { button.disabled = false; }
+  } catch (error) { console.error(error); $('#localAiStatus').textContent = 'สรุปอัตโนมัติยังใช้งานได้'; }
+  finally { button.disabled = false; }
 }
 function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
 function blobToDataUrl(blob) { return new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob); }); }
@@ -660,10 +649,6 @@ function bindEvents() {
   $('#summaryButton').addEventListener('click', generateSummary);
   $('#refreshInsights').addEventListener('click', renderInsights);
   $('#localAiButton').addEventListener('click', () => runLocalAi());
-  $('#aiStyle').addEventListener('change', () => { try { localStorage.setItem('note-ai-style', $('#aiStyle').value); } catch {} });
-  $('#aiDeviceMode').addEventListener('change', event => { try { localStorage.setItem('note-ai-device', event.target.value); } catch {} });
-  $('#aiProvider').addEventListener('change', event => { try { localStorage.setItem('note-ai-provider', event.target.value); } catch {} });
-  $('#ollamaEndpoint').addEventListener('change', event => { try { localStorage.setItem('note-ollama-endpoint', event.target.value); } catch {} });
   $('#clearBoard').addEventListener('click', () => { if (confirm('ล้างภาพวาดในไวท์บอร์ดนี้?')) clearWhiteboard(); });
   $('#penTool').addEventListener('click', () => setBoardTool('pen'));
   $('#eraserTool').addEventListener('click', () => setBoardTool('eraser'));
@@ -693,7 +678,6 @@ async function init() {
   initTheme();
   initLanguage();
   bindEvents();
-  try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; $('#aiDeviceMode').value = localStorage.getItem('note-ai-device') || 'auto'; $('#aiProvider').value = localStorage.getItem('note-ai-provider') || 'browser'; $('#ollamaEndpoint').value = localStorage.getItem('note-ollama-endpoint') || 'http://127.0.0.1:11434'; } catch {}
   setupWhiteboard();
   syncBoardOrientation();
   $('#localFileNotice').hidden = location.protocol !== 'file:';
