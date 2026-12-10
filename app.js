@@ -336,10 +336,26 @@ function renderWhiteboard({ preserve = false } = {}) {
   const width = Math.max(300, Math.floor(box.width || canvas.parentElement.clientWidth || 600));
   const height = Math.max(240, Math.floor(box.height || 300));
   const old = preserve && canvas.dataset.ready === '1' ? canvas.toDataURL('image/png') : activeNote()?.whiteboard;
+  const renderId = String((Number(canvas.dataset.renderId) || 0) + 1);
+  canvas.dataset.renderId = renderId;
+  canvas.dataset.rendering = old ? '1' : '0';
   canvas.width = width * ratio; canvas.height = height * ratio;
   canvas.style.height = `${height}px`;
-  const ctx = canvas.getContext('2d'); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, width, height);
-  if (old) { const image = new Image(); image.onload = () => ctx.drawImage(image, 0, 0, width, height); image.src = old; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, width, height);
+  if (old) {
+    const image = new Image();
+    image.onload = () => {
+      if (canvas.dataset.renderId !== renderId) return;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(image, 0, 0, width, height);
+      canvas.dataset.rendering = '0';
+    };
+    image.onerror = () => { if (canvas.dataset.renderId === renderId) canvas.dataset.rendering = '0'; };
+    image.src = old;
+  }
   canvas.dataset.logicalWidth = String(width); canvas.dataset.logicalHeight = String(height); canvas.dataset.ready = '1';
 }
 function saveWhiteboard() { const note = activeNote(), canvas = $('#whiteboard'); if (!note || !canvas?.dataset.ready) return; note.whiteboard = canvas.toDataURL('image/png'); note.updated = Date.now(); putNote(note).then(() => renderList()).catch(error => console.error(error)); }
@@ -350,7 +366,9 @@ function setBoardTool(tool) {
   $('#penTool').classList.toggle('active', canvas.dataset.tool === 'pen');
   $('#eraserTool').classList.toggle('active', canvas.dataset.tool === 'eraser');
 }
-function setBoardFullscreen(enabled) {
+function setBoardFullscreen(enabled, { automatic = false } = {}) {
+  if (automatic) document.body.dataset.autoBoard = enabled ? '1' : '';
+  else delete document.body.dataset.autoBoard;
   document.body.classList.toggle('board-landscape', Boolean(enabled));
   $('#boardClose').hidden = !enabled;
   $('#boardFullscreen').hidden = Boolean(enabled);
@@ -358,21 +376,41 @@ function setBoardFullscreen(enabled) {
 }
 function syncBoardOrientation() {
   const landscapeTouch = matchMedia('(orientation: landscape) and (pointer: coarse)').matches;
-  if (landscapeTouch) setBoardFullscreen(true);
+  if (landscapeTouch) setBoardFullscreen(true, { automatic: true });
+  else if (document.body.dataset.autoBoard === '1') setBoardFullscreen(false, { automatic: true });
 }
 function setupWhiteboard() {
   const canvas = $('#whiteboard'); if (!canvas) return;
-  let drawing = false;
+  let drawing = false, lastPoint = null;
   // The drawing context is scaled for Retina displays, so pointer coordinates must stay in logical CSS pixels.
-  const point = event => { const rect = canvas.getBoundingClientRect(); const width = Number(canvas.dataset.logicalWidth) || rect.width; const height = Number(canvas.dataset.logicalHeight) || rect.height; return { x: (event.clientX - rect.left) * width / rect.width, y: (event.clientY - rect.top) * height / rect.height }; };
+  const point = event => { const rect = canvas.getBoundingClientRect(); const width = Number(canvas.dataset.logicalWidth) || rect.width; const height = Number(canvas.dataset.logicalHeight) || rect.height; return { x: Math.max(0, Math.min(width, (event.clientX - rect.left) * width / rect.width)), y: Math.max(0, Math.min(height, (event.clientY - rect.top) * height / rect.height)) }; };
+  const finish = () => { if (!drawing) return; drawing = false; lastPoint = null; saveWhiteboard(); };
   canvas.addEventListener('pointerdown', event => {
     // Ignore finger/palm contacts. Apple Pencil reports pointerType=pen; mouse remains supported on desktop.
-    if (event.pointerType === 'touch') return;
-    drawing = true; canvas.setPointerCapture(event.pointerId); const p = point(event), ctx = boardContext(); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.strokeStyle = $('#boardColor').value; ctx.lineWidth = canvas.dataset.tool === 'eraser' ? 22 : 4; ctx.lineCap = 'round'; ctx.globalCompositeOperation = canvas.dataset.tool === 'eraser' ? 'destination-out' : 'source-over';
+    if (event.pointerType === 'touch' || canvas.dataset.rendering === '1') return;
+    event.preventDefault();
+    drawing = true; lastPoint = point(event); canvas.setPointerCapture(event.pointerId);
+    const ctx = boardContext();
+    ctx.strokeStyle = $('#boardColor').value;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = canvas.dataset.tool === 'eraser' ? 'destination-out' : 'source-over';
   });
-  canvas.addEventListener('pointermove', event => { if (!drawing) return; const p = point(event), ctx = boardContext(); ctx.lineTo(p.x, p.y); ctx.stroke(); });
-  canvas.addEventListener('pointerup', () => { if (drawing) { drawing = false; saveWhiteboard(); } });
-  canvas.addEventListener('pointercancel', () => { drawing = false; saveWhiteboard(); });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing) return;
+    const ctx = boardContext();
+    const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [event];
+    for (const sample of samples) {
+      const p = point(sample); if (!lastPoint) { lastPoint = p; continue; }
+      ctx.beginPath(); ctx.moveTo(lastPoint.x, lastPoint.y); ctx.lineTo(p.x, p.y);
+      const pressure = sample.pointerType === 'pen' && sample.pressure > 0 ? sample.pressure : 0.5;
+      ctx.lineWidth = canvas.dataset.tool === 'eraser' ? 24 : (sample.pointerType === 'pen' ? 2.5 + pressure * 3.5 : 4);
+      ctx.stroke(); lastPoint = p;
+    }
+    event.preventDefault();
+  });
+  canvas.addEventListener('pointerup', finish);
+  canvas.addEventListener('pointercancel', finish);
+  canvas.addEventListener('lostpointercapture', finish);
   setBoardTool('pen');
 }
 async function generateSummary() {
