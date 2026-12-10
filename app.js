@@ -374,8 +374,8 @@ function renderInsights() {
   grid.innerHTML = points.slice(0, 6).map((point, index) => `<article class="highlight-card ${colors[index % colors.length]}"><span class="highlight-number">${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point.replace(/^•\s*/, ''))}</p><span class="highlight-tag">${currentLanguage() === 'en' ? 'Key point' : 'ประเด็นสำคัญ'}</span></article>`).join('');
   const title = activeNote()?.title?.trim() || 'โน้ตนี้';
   const positions = [
-    { x: 30, y: 52 }, { x: 700, y: 52 }, { x: 20, y: 330 },
-    { x: 710, y: 330 }, { x: 245, y: 12 }, { x: 515, y: 410 }
+    { x: 12, y: 52 }, { x: 718, y: 52 }, { x: 12, y: 406 },
+    { x: 718, y: 406 }, { x: 365, y: 10 }, { x: 365, y: 448 }
   ];
   const center = { x: 450, y: 260 }, nodeWidth = 170, nodeHeight = 62;
   const lines = points.slice(0, 6).map((_, index) => {
