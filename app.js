@@ -24,13 +24,33 @@ function looksCorruptThai(text) {
 }
 function applyTheme(theme) {
   const allowed = ['cream', 'white', 'dark'];
-  const selected = allowed.includes(theme) ? theme : 'gold';
+  const selected = allowed.includes(theme) ? theme : 'cream';
   document.body.dataset.theme = selected;
   const select = $('#themeSelect'); if (select) select.value = selected;
   try { localStorage.setItem('note-theme', selected); } catch {}
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.classList.toggle('selected', button.dataset.themeChoice === selected));
 }
-function initTheme() { let theme = 'gold'; try { theme = localStorage.getItem('note-theme') || theme; } catch {} applyTheme(theme); }
+function initTheme() { let theme = 'cream'; try { theme = localStorage.getItem('note-theme') || theme; } catch {} applyTheme(theme); }
+const languageText = {
+  th: { brand: 'Note-for-life', tagline: 'พื้นที่อ่านและสรุปของคุณ', search: 'ค้นหาโน้ต', newNote: '+ สร้างโน้ตใหม่', notes: 'โน้ตของฉัน', delete: 'ลบโน้ตปัจจุบัน', saved: 'บันทึกในเบราว์เซอร์นี้', theme: 'ธีม', preview: 'ดูตัวอย่าง', export: '↧ ส่งออก', hero: 'วางไฟล์ แล้วเข้าใจเร็วขึ้น', heroSub: 'อ่านภาษาไทย สรุป ไฮไลต์ และวางแผนผังให้ในหน้าเดียว · ไม่ต้องมี API key', addFile: '＋ เพิ่มไฟล์', seeSummary: 'ดูสรุป', writeBoard: 'เขียนไวท์บอร์ด', import: 'วาง PDF หรือโน้ต', importSub: 'เว็บจะเพิ่มข้อความและทำสรุปให้ทันที', summary: 'สรุปของคุณ', summarySub: 'แก้ไขได้และดาวน์โหลดได้ทันที', summarize: '✦ สรุปใหม่', source: 'ข้อความต้นฉบับ', sourceSub: 'แก้ไขข้อความได้ แล้วกดสรุปใหม่', images: 'รูปประกอบ', board: 'ไวท์บอร์ดของฉัน', pen: 'ปากกา', eraser: 'ยางลบ', clear: 'ล้างกระดาน', fullscreen: 'เต็มจอ', close: 'กลับไปที่โน้ต' },
+  en: { brand: 'Note-for-life', tagline: 'Read, think, and keep your notes', search: 'Search notes', newNote: '+ New note', notes: 'My notes', delete: 'Delete current note', saved: 'Saved in this browser', theme: 'Theme', preview: 'Preview', export: '↧ Export', hero: 'Drop a file, understand it faster', heroSub: 'Read, summarize, highlight, and map ideas in one place · No API key', addFile: '＋ Add a file', seeSummary: 'View summary', writeBoard: 'Open whiteboard', import: 'Drop a PDF or note', importSub: 'Text is added and a summary is made for you', summary: 'Your summary', summarySub: 'Edit it or download it anytime', summarize: '✦ Summarize again', source: 'Original text', sourceSub: 'Edit the text, then summarize again', images: 'Images', board: 'My whiteboard', pen: 'Pen', eraser: 'Eraser', clear: 'Clear board', fullscreen: 'Full screen', close: 'Back to note' }
+};
+function applyLanguage(language) {
+  const lang = language === 'en' ? 'en' : 'th', t = languageText[lang];
+  document.documentElement.lang = lang === 'en' ? 'en' : 'th';
+  const set = (selector, value) => { const el = document.querySelector(selector); if (el) el.textContent = value; };
+  set('.brand strong', t.brand); set('.brand small', t.tagline); set('.search-wrap input', '');
+  const search = $('.search-wrap input'); if (search) { search.placeholder = t.search; search.setAttribute('aria-label', t.search); }
+  set('#newNote', t.newNote); const sectionLabel = document.querySelector('.section-label'); if (sectionLabel?.firstChild) sectionLabel.firstChild.nodeValue = `${t.notes} `; set('#deleteButton', t.delete); set('.sidebar-bottom', `● ${t.saved}`);
+  set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export);
+  set('.hero h1', t.hero); set('.hero p', t.heroSub); set('.hero-actions a:nth-child(1)', t.addFile); set('.hero-actions a:nth-child(2)', t.seeSummary); set('.hero-actions a:nth-child(3)', t.writeBoard);
+  set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
+  set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board);
+  set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
+  try { localStorage.setItem('note-language', lang); } catch {}
+  const select = $('#languageSelect'); if (select) select.value = lang;
+}
+function initLanguage() { let language = ''; try { language = localStorage.getItem('note-language') || ''; } catch {} if (!language) language = navigator.language?.toLowerCase().startsWith('th') ? 'th' : 'en'; applyLanguage(language); }
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -580,6 +600,7 @@ function bindEvents() {
   $('#exportButton').addEventListener('click', () => { $('#exportModal').hidden = false; });
   $('#themeButton').addEventListener('click', () => { $('#themeModal').hidden = false; });
   $('#themeSelect').addEventListener('change', event => { applyTheme(event.target.value); toast('เปลี่ยนธีมแล้ว'); });
+  $('#languageSelect').addEventListener('change', event => { applyLanguage(event.target.value); toast(event.target.value === 'en' ? 'Language changed' : 'เปลี่ยนภาษาแล้ว'); });
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { applyTheme(button.dataset.themeChoice); $('#themeModal').hidden = true; toast(`เปลี่ยนเป็นธีม${button.querySelector('strong').textContent}`); }));
   $('#deleteButton').addEventListener('click', deleteActiveNote);
   $('#backupInput').addEventListener('change', async event => { const file = event.target.files[0]; if (file) try { await importBackup(file); } catch (error) { console.error(error); toast(`นำเข้าไม่สำเร็จ: ${error.message}`); } event.target.value = ''; });
@@ -596,6 +617,7 @@ function bindEvents() {
 }
 async function init() {
   initTheme();
+  initLanguage();
   bindEvents();
   try { $('#aiStyle').value = localStorage.getItem('note-ai-style') || 'study'; } catch {}
   setupWhiteboard();
