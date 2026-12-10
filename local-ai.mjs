@@ -1,5 +1,6 @@
 // Runs a multilingual model in the user's browser. No API key or note upload.
-const MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+// 1.5B is still free and runs locally, but follows Thai instructions better than the tiny model.
+const MODEL_ID = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
 let enginePromise;
 
 export function canUseLocalAi() {
@@ -32,15 +33,15 @@ export async function summarizeOnDevice(source, selectedPoints, onProgress = () 
     messages: [
       {
         role: 'system',
-        content: 'คุณเป็นผู้ช่วยสรุปบทเรียนภาษาไทย เขียนหัวข้อและประเด็นสำคัญที่อ่านง่าย ใช้เฉพาะข้อมูลที่ได้รับ ห้ามแต่งตัวเลข ชื่อ หรือข้อเท็จจริง ถ้าข้อมูลไม่พอให้บอกตรง ๆ'
+        content: 'คุณเป็นผู้ช่วยสรุปบทเรียนภาษาไทยสำหรับนักเรียนไทย เขียนภาษาไทยธรรมชาติแบบคนอธิบายให้เพื่อนฟัง ใช้ประโยคสั้น อ่านลื่น ไม่ใช้คำราชการเกินจำเป็น ไม่ขึ้นต้นทุกบรรทัดด้วยคำว่า “สรุป” ใช้เฉพาะข้อมูลที่ได้รับ ห้ามแต่งตัวเลข ชื่อ หรือข้อเท็จจริง ถ้าข้อมูลไม่พอให้บอกตรง ๆ จัดเป็นหัวข้อสั้น 3-6 ข้อ และคงศัพท์วิชาการภาษาอังกฤษไว้ในวงเล็บเมื่อจำเป็น'
       },
       {
         role: 'user',
-        content: `สรุปข้อมูลต่อไปนี้เป็นภาษาไทยแบบกระชับและมีหัวข้อย่อย\n\nช่วงต้นของต้นฉบับ:\n${excerpts}\n\nประเด็นที่คัดจากส่วนต่าง ๆ ของเอกสาร:\n${points}`
+        content: `ช่วยเรียบเรียงข้อมูลต่อไปนี้เป็นภาษาไทยที่อ่านง่ายสำหรับทบทวนก่อนสอบ ให้เริ่มด้วยประโยคเกริ่นสั้น ๆ 1 ประโยค แล้วตามด้วยหัวข้อย่อยที่มีคำสำคัญและคำอธิบายสั้น ๆ ห้ามใส่เครื่องหมายแปลก ๆ หรือ bullet ซ้อนกัน\n\nช่วงต้นของต้นฉบับ:\n${excerpts}\n\nประเด็นที่คัดจากส่วนต่าง ๆ ของเอกสาร:\n${points}`
       }
     ],
     temperature: 0.2,
-    max_tokens: 550
+    max_tokens: 700
   });
   const content = reply.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) throw new Error('โมเดลไม่ส่งสรุปกลับมา');

@@ -23,7 +23,7 @@ Notes and images are saved automatically in **IndexedDB in your browser**. They 
 
 ### How local AI works
 
-The instant summary is an **extractive summary**: it selects important passages from the original in the browser. It works without a model download, including on mobile. The **Improve with AI on this device** button loads [WebLLM](https://github.com/mlc-ai/web-llm) and a [Qwen2.5 0.5B model](https://huggingface.co/mlc-ai/Qwen2.5-0.5B-Instruct-q4f16_1-MLC) on compatible WebGPU devices. The first use downloads model files from Hugging Face and may need substantial storage and time. Text is processed on the device; the model receives selected passages from the note, not the entire long PDF. After a successful run, later imports can improve automatically. If the model cannot run, the instant summary remains available.
+The instant summary is an **extractive summary**: it selects important passages from the original in the browser. It works without a model download, including on mobile. The **Improve with AI on this device** button loads [WebLLM](https://github.com/mlc-ai/web-llm) and a free [Qwen2.5 1.5B model](https://huggingface.co/mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC) on compatible WebGPU devices. The first use downloads model files from Hugging Face and may need substantial storage and time. Text is processed on the device; the model receives selected passages from the note, not the entire long PDF. After a successful run, later imports can improve automatically. If the model cannot run, the instant summary remains available.
 
 ## For educators and students
 

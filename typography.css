@@ -33,6 +33,7 @@ h1, h2, h3, .title-input, .brand strong { letter-spacing: 0; }
 
 .brand strong { font-size: 19px; }
 .brand-logo { object-fit: contain; background: #fff4d7; padding: 3px; }
+.theme-picker { display:flex; align-items:center; gap:6px; color:#7a879c; font-size:11px; }.theme-picker select { border:1px solid #d8dfef; border-radius:8px; background:#fff; color:#42516b; padding:7px 24px 7px 9px; font-size:11px; }
 .brand small, .sidebar-bottom { font-size: 12px; }
 .note-item strong { font-size: 14px; }
 .note-item .excerpt, .note-item .date { font-size: 12px; }
@@ -145,6 +146,7 @@ body[data-theme="focus"] .hero { background:linear-gradient(116deg,#182844 0%,#2
   .highlight-grid { grid-template-columns:1fr 1fr; }.highlight-card { min-height:126px; padding:12px; }.highlight-card p { font-size:12px; }
   .mindmap { min-height:390px; }.mindmap-node { width:125px; }.node-5 { left:3%; top:43%; }.node-6 { right:3%; bottom:43%; }
   .board-actions { align-items:flex-end; flex-direction:column; gap:4px; }
+  .theme-picker span,.quiet-button { display:none; }.theme-picker select { max-width:105px; }
   .note-heading { margin-top: 13px; }
   .file-drop { min-height: 94px; }
 }

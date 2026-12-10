@@ -25,6 +25,7 @@ function applyTheme(theme) {
   const allowed = ['gold', 'focus', 'mint'];
   const selected = allowed.includes(theme) ? theme : 'gold';
   document.body.dataset.theme = selected;
+  const select = $('#themeSelect'); if (select) select.value = selected;
   try { localStorage.setItem('note-theme', selected); } catch {}
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.classList.toggle('selected', button.dataset.themeChoice === selected));
 }
@@ -276,7 +277,7 @@ function extractPoints(text, max = 5) {
   return candidates.filter(line => { const key = line.toLocaleLowerCase().slice(0, 80); if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, max).map(line => line.slice(0, 190));
 }
 function localSummary(text) {
-  const clean = text.split(/\r\n?|\n/).map(line => line.trim())
+  const clean = text.replace(/[�□◻]+/g, ' ').split(/\r\n?|\n/).map(line => line.replace(/^[•●▪◦\-]+\s*/, '').trim())
     .filter(line => line.length > 15 && !/^--- (?:หน้า \d+|นำเข้าจาก:)/.test(line));
   const candidates = clean.flatMap(line => line.length > 380
     ? (line.match(/.{1,380}/gu) || []) : [line]).slice(0, 4000);
@@ -301,7 +302,7 @@ function localSummary(text) {
     chosen.push(item);
     if (chosen.length === Math.min(8, Math.max(4, Math.ceil(candidates.length / 12)))) break;
   }
-  return chosen.sort((a, b) => a.index - b.index).map(item => `• ${item.line}`).join('\n');
+  return chosen.sort((a, b) => a.index - b.index).map(item => item.line.replace(/\s{2,}/g, ' ')).join('\n\n');
 }
 function insightPoints() {
   const note = activeNote();
@@ -505,6 +506,7 @@ function bindEvents() {
   $('#downloadSummary').addEventListener('click', () => exportNote('summary-md'));
   $('#exportButton').addEventListener('click', () => { $('#exportModal').hidden = false; });
   $('#themeButton').addEventListener('click', () => { $('#themeModal').hidden = false; });
+  $('#themeSelect').addEventListener('change', event => { applyTheme(event.target.value); toast('เปลี่ยนธีมแล้ว'); });
   document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => { applyTheme(button.dataset.themeChoice); $('#themeModal').hidden = true; toast(`เปลี่ยนเป็นธีม${button.querySelector('strong').textContent}`); }));
   $('#deleteButton').addEventListener('click', deleteActiveNote);
   $('#backupInput').addEventListener('change', async event => { const file = event.target.files[0]; if (file) try { await importBackup(file); } catch (error) { console.error(error); toast(`นำเข้าไม่สำเร็จ: ${error.message}`); } event.target.value = ''; });
