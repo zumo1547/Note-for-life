@@ -169,6 +169,19 @@ body:has(.mindmap-wrap:fullscreen),body.mindmap-fullscreen-open { overflow:hidde
 body[data-theme="dark"] .mindmap-tools select { background:#202d43; border-color:#536783; color:#e7effb; color-scheme:dark; }
 body[data-theme="dark"] .mindmap-tools .outline-button { background:#202d43; border-color:#536783; color:#e7effb; }
 
+/* One calm type scale across the whole notebook. */
+body { font-size:14px; font-weight:400; letter-spacing:.005em; }
+h1, h2, h3, h4, strong, .title-input, .brand strong, .note-item strong, .section-label { font-weight:600; }
+button, select, input, textarea { font-weight:400; }
+.primary-button, .outline-button, .new-note, .hero-actions a { font-weight:500; }
+.hero h1 { font-weight:600; letter-spacing:-.015em; }
+.section-head h2, .summary-head strong, .mindmap-title strong { font-weight:600; }
+.summary-card textarea, .source-section textarea { font-size:15px; font-weight:400; line-height:1.9; letter-spacing:0; }
+.highlight-card p, .mindmap-node, .mindmap-center { font-weight:400; letter-spacing:0; }
+.highlight-card p { line-height:1.8; }
+.mindmap-center { font-weight:600; }
+.mindmap-node span, .highlight-number { font-weight:600; }
+
 @media (max-width: 500px) {
   .editor-scroll { padding-top: 12px; }
   .hero { padding: 18px 21px; }
