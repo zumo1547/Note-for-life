@@ -26,8 +26,13 @@
 :root {
   font-family: "Plex Thai", "Leelawadee UI", sans-serif;
   line-height: 1.6;
+  font-synthesis: none;
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
+html, body, button, input, textarea, select, pre, code { font-family: "Plex Thai", "Leelawadee UI", sans-serif; }
 button, input, textarea, select { font-family: inherit; }
 h1, h2, h3, .title-input, .brand strong { letter-spacing: 0; }
 
