@@ -7,6 +7,9 @@
 ## Why use it?
 
 - **One action to summarize:** Import `.txt`, `.md`, or a text-based `.pdf`. The full text is added to the note and an editable summary appears automatically.
+- **Keep a daily journal:** Write a quick note without uploading anything. Drafts are saved while you type, and saved entries stay in your browser with your other notes.
+- **Plan your day:** Add dated reminders from the built-in calendar, mark them done, or remove them. Optional browser notifications need your permission.
+- **A shortcut that learns your routine:** After a few uses, the app can suggest the action you use most and a reminder time you often choose. It stores only action and reminder-time patterns in this browser; note text is not part of this learning data.
 - **Keep your source material:** The extracted text stays in the editor. You can correct it and press **Summarize again** at any time.
 - **Read Thai text reliably:** UTF-8, UTF-16, and Thai Windows-874/TIS-620 text files are supported. A review panel appears if extraction contains replacement characters.
 - **Thai and English summaries:** Choose Thai or English from the language menu. AI summaries follow that choice; the quick summary keeps the language of the source text.
@@ -21,6 +24,8 @@
 Open the [hosted app](https://zumo1547.github.io/Note-for-life/) in a current browser. Drag in a PDF or text file. The app extracts its text and creates a summary automatically. Correct the source or summary if needed, then download it.
 
 Notes and images are saved automatically in **IndexedDB in your browser**. They remain available when you return on the same browser and site address. They are not uploaded to GitHub and do not sync across devices. Browser storage can be cleared by the user, the browser, or private browsing mode. Export JSON backups regularly, especially before changing browsers or devices.
+
+Daily-note drafts are stored locally while typing. Use **Save to my notes** to create or append an entry to that day's note. Reminders are stored in the same browser and are included in JSON backups. Browser reminders are checked while the page is open; a browser may pause background tabs or restrict notifications, so this is not a replacement for an operating-system alarm. On iPad, notification support depends on the browser and how the site is installed.
 
 ### How local AI works
 

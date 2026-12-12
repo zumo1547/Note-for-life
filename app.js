@@ -1,13 +1,180 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { db: null, notes: [], activeId: null, images: [], imageUrls: [], saveTimer: null, pendingImports: new Map(), importBusy: false };
+const state = { db: null, notes: [], activeId: null, images: [], imageUrls: [], saveTimer: null, pendingImports: new Map(), importBusy: false, reminders: [], usage: [], selectedCalendarDate: '', calendarMonth: null, reminderTimer: null };
 const DB_NAME = 'laonote-v1';
 const STORE_NOTES = 'notes';
 const STORE_IMAGES = 'images';
+const APP_STATE_ID = '__note_for_life_local_preferences__';
 
 function uid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function currentLanguage() { try { return localStorage.getItem('note-language') === 'en' ? 'en' : 'th'; } catch { return 'th'; } }
 function formatDate(value) { return new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)); }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+function dateKey(date = new Date()) { const year = date.getFullYear(), month = String(date.getMonth() + 1).padStart(2, '0'), day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
+function dateFromKey(key) { const [year, month, day] = String(key).split('-').map(Number); return new Date(year, month - 1, day, 12); }
+function formatDateKey(key, options = { day: 'numeric', month: 'long', year: 'numeric' }) { return new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', options).format(dateFromKey(key)); }
+function formatClock(value) { return new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value)); }
+function savePersonalState() {
+  if (!state.db) return Promise.resolve();
+  const record = { id: APP_STATE_ID, _appState: true, reminders: state.reminders, usage: state.usage.slice(-80), updated: Date.now() };
+  return putNote(record);
+}
+async function loadPersonalState() {
+  const saved = await getAppState();
+  state.reminders = Array.isArray(saved?.reminders) ? saved.reminders.filter(item => item && typeof item.id === 'string' && Number.isFinite(Number(item.dueAt))) : [];
+  state.usage = Array.isArray(saved?.usage) ? saved.usage.filter(item => item && typeof item.action === 'string' && Number.isFinite(Number(item.at))).slice(-80) : [];
+  const keepSince = Date.now() - 180 * 86400000;
+  state.reminders = state.reminders.filter(item => !item.done || Number(item.createdAt) > keepSince);
+}
+async function recordUsageEvent(action) {
+  state.usage.push({ action, at: Date.now() });
+  state.usage = state.usage.slice(-80);
+  try { await savePersonalState(); } catch (error) { console.warn('Could not save local usage preference', error); }
+  renderPersonalizedShortcut();
+}
+function localUsageRecommendation() {
+  const weights = new Map(), cutoff = Date.now() - 90 * 86400000;
+  for (const event of state.usage) {
+    if (event.at < cutoff) continue;
+    const ageDays = (Date.now() - event.at) / 86400000;
+    weights.set(event.action, (weights.get(event.action) || 0) + Math.pow(0.5, ageDays / 21));
+  }
+  const ranked = [...weights].sort((a, b) => b[1] - a[1]);
+  if (!ranked.length || ranked[0][1] < 2.4 || (ranked[1] && ranked[0][1] < ranked[1][1] * 1.18)) return 'daily-note';
+  return ranked[0][0];
+}
+function renderPersonalizedShortcut() {
+  const button = $('#smartShortcut'), hint = $('#personalizationHint'); if (!button || !hint) return;
+  const en = currentLanguage() === 'en', action = localUsageRecommendation();
+  const text = {
+    'daily-note': en ? '＋ Quick note' : '＋ จดบันทึกด่วน',
+    reminder: en ? '◷ Add a reminder' : '◷ เพิ่มการเตือน',
+    'file-import': en ? '＋ Add a file' : '＋ เพิ่มไฟล์',
+    summary: en ? '✦ Summarize this note' : '✦ สรุปโน้ตนี้'
+  };
+  button.textContent = text[action] || text['daily-note']; button.dataset.action = action;
+  hint.textContent = en
+    ? (state.usage.length >= 3 ? 'This shortcut adapts to what you use most. Your activity stays in this browser.' : 'This shortcut will adapt as you use the app. Activity stays in this browser.')
+    : (state.usage.length >= 3 ? 'ทางลัดปรับตามสิ่งที่คุณใช้บ่อย ข้อมูลการใช้อยู่ในเบราว์เซอร์นี้' : 'ทางลัดจะปรับตามการใช้งานของคุณ ข้อมูลอยู่ในเบราว์เซอร์นี้');
+}
+function preferredReminderTime() {
+  const cutoff = Date.now() - 180 * 86400000, buckets = new Map();
+  for (const reminder of state.reminders) {
+    if (Number(reminder.createdAt) < cutoff || !Number.isFinite(Number(reminder.dueAt))) continue;
+    const due = new Date(Number(reminder.dueAt)), minute = Math.round((due.getHours() * 60 + due.getMinutes()) / 30) * 30 % 1440;
+    const ageDays = (Date.now() - Number(reminder.createdAt)) / 86400000;
+    const entry = buckets.get(minute) || { score: 0, count: 0, newest: 0 };
+    entry.score += Math.pow(0.5, ageDays / 45); entry.count += 1; entry.newest = Math.max(entry.newest, Number(reminder.createdAt)); buckets.set(minute, entry);
+  }
+  const best = [...buckets].sort((a, b) => b[1].score - a[1].score || b[1].newest - a[1].newest)[0];
+  const minute = best?.[1].count >= 2 ? best[0] : 9 * 60;
+  return { value: `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`, learned: Boolean(best?.[1].count >= 2), count: best?.[1].count || 0 };
+}
+function renderDailyHub() {
+  const monthLabel = $('#calendarMonthLabel'), daysGrid = $('#calendarDays'), weekdays = $('#calendarWeekdays');
+  if (!monthLabel || !daysGrid || !state.calendarMonth || !state.selectedCalendarDate) return;
+  const en = currentLanguage() === 'en', locale = en ? 'en-US' : 'th-TH';
+  monthLabel.textContent = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(state.calendarMonth);
+  const monday = new Date(2024, 0, 1); // 1 Jan 2024 was a Monday; use it to build localized weekday labels.
+  weekdays.innerHTML = Array.from({ length: 7 }, (_, index) => { const day = new Date(monday); day.setDate(monday.getDate() + index); return `<span>${escapeHtml(new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(day))}</span>`; }).join('');
+  const first = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth(), 1, 12);
+  const offset = (first.getDay() + 6) % 7;
+  const start = new Date(first); start.setDate(first.getDate() - offset);
+  const today = dateKey(), reminderDates = new Set(state.reminders.filter(item => !item.done).map(item => dateKey(new Date(Number(item.dueAt)))));
+  daysGrid.innerHTML = Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(start); day.setDate(start.getDate() + index);
+    const key = dateKey(day), inMonth = day.getMonth() === state.calendarMonth.getMonth();
+    const hasReminder = reminderDates.has(key);
+    const classes = ['calendar-day', inMonth ? '' : 'outside-month', key === state.selectedCalendarDate ? 'selected' : '', key === today ? 'today' : '', hasReminder ? 'has-reminder' : ''].filter(Boolean).join(' ');
+    return `<button class="${classes}" type="button" role="gridcell" data-calendar-date="${key}" aria-pressed="${key === state.selectedCalendarDate}" aria-label="${escapeHtml(formatDateKey(key))}"><span>${day.getDate()}</span>${hasReminder ? '<i aria-hidden="true"></i>' : ''}</button>`;
+  }).join('');
+  $('#selectedDateLabel').textContent = en ? `Reminders for ${formatDateKey(state.selectedCalendarDate)}` : `รายการเตือน · ${formatDateKey(state.selectedCalendarDate)}`;
+  const list = $('#reminderList');
+  const selectedReminders = state.reminders.filter(item => dateKey(new Date(Number(item.dueAt))) === state.selectedCalendarDate).sort((a, b) => Number(a.dueAt) - Number(b.dueAt));
+  list.innerHTML = selectedReminders.length ? selectedReminders.map(item => {
+    const overdue = !item.done && Number(item.dueAt) < Date.now();
+    const doneLabel = en ? (item.done ? 'Mark as not done' : 'Mark as done') : (item.done ? 'ทำเครื่องหมายว่ายังไม่เสร็จ' : 'ทำเครื่องหมายว่าเสร็จแล้ว');
+    const deleteLabel = en ? 'Delete reminder' : 'ลบการเตือน';
+    return `<div class="reminder-item ${item.done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''}"><button class="reminder-check" type="button" data-reminder-done="${escapeHtml(item.id)}" aria-label="${doneLabel}">${item.done ? '✓' : '○'}</button><time>${escapeHtml(formatClock(Number(item.dueAt)))}</time><span>${escapeHtml(item.title)}</span>${overdue ? `<small>${en ? 'Overdue' : 'เลยเวลา'}</small>` : ''}<button class="reminder-delete" type="button" data-reminder-delete="${escapeHtml(item.id)}" aria-label="${deleteLabel}">×</button></div>`;
+  }).join('') : `<p class="reminder-empty">${en ? 'Nothing planned for this day' : 'วันนี้ยังไม่มีรายการเตือน'}</p>`;
+  const preferred = preferredReminderTime(), timeInput = $('#reminderTime');
+  $('#adaptiveHint').textContent = en
+    ? (preferred.learned ? `Suggested time ${preferred.value}, based on your recent reminders. This preference stays on this device.` : 'Default time 09:00. The app will learn from reminder times you choose, on this device only.')
+    : (preferred.learned ? `แนะนำ ${preferred.value} จากเวลาที่คุณตั้งเตือนบ่อย · เรียนรู้ในเครื่องนี้เท่านั้น` : 'ตั้งต้นเวลา 09:00 · ระบบจะจำเวลาที่คุณเลือกไว้ในเครื่องนี้');
+  if (!state.reminderTimeSuggested) { timeInput.value = preferred.value; state.reminderTimeSuggested = true; }
+  renderNotificationControls(); renderPersonalizedShortcut();
+}
+function renderNotificationControls() {
+  const button = $('#notificationButton'), status = $('#notificationStatus'); if (!button || !status) return;
+  const en = currentLanguage() === 'en';
+  if (!('Notification' in window)) { button.textContent = en ? 'In-app reminders only' : 'เตือนในเว็บนี้'; status.textContent = en ? 'Browser notifications are not available here' : 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน'; button.disabled = true; return; }
+  button.disabled = Notification.permission === 'denied';
+  button.textContent = Notification.permission === 'granted' ? (en ? 'Notifications on' : 'เปิดแจ้งเตือนแล้ว') : (en ? 'Enable notifications' : 'เปิดการแจ้งเตือน');
+  status.textContent = Notification.permission === 'granted'
+    ? (en ? 'Alerts appear while this page is allowed to run' : 'จะแจ้งเตือนเมื่อเบราว์เซอร์อนุญาตให้เว็บทำงาน')
+    : Notification.permission === 'denied'
+      ? (en ? 'Allow notifications in your browser settings' : 'อนุญาตการแจ้งเตือนในการตั้งค่าเบราว์เซอร์')
+      : (en ? 'Reminders appear while this page is open' : 'เตือนให้เมื่อเปิดเว็บนี้อยู่');
+}
+function applyNoteMode(note) {
+  const daily = note?.kind === 'daily', en = currentLanguage() === 'en';
+  $('.hero').hidden = daily;
+  $('.import-section').hidden = daily;
+  $('.summary-section').hidden = daily;
+  $('.insight-section').hidden = daily;
+  $('#sourceHeading').textContent = daily ? (en ? 'My daily note' : 'บันทึกของฉัน') : languageText[currentLanguage()].source;
+  $('.source-section .section-head p').textContent = daily ? (en ? 'Write freely · saved automatically' : 'จดได้ตามสบาย · บันทึกอัตโนมัติ') : languageText[currentLanguage()].sourceSub;
+  $('#bodyInput').placeholder = daily ? (en ? 'Write anything you want to remember…' : 'จดเรื่องที่อยากจำได้เลย...') : (en ? 'Type or paste text here, or add a PDF above...' : 'พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน...');
+}
+async function saveDailyNote() {
+  const text = $('#dailyNoteText').value.trim();
+  if (!text) { $('#dailyNoteText').focus(); return toast(currentLanguage() === 'en' ? 'Write a note first' : 'เขียนข้อความก่อนบันทึก'); }
+  clearTimeout(bindEvents.draftTimer);
+  await flushSave();
+  const key = dateKey(), now = Date.now(), en = currentLanguage() === 'en';
+  let note = state.notes.find(item => item.kind === 'daily' && item.dateKey === key);
+  const entry = `${formatClock(now)} · ${text}`;
+  if (note) { note.body = `${note.body.trim()}${note.body.trim() ? '\n\n' : ''}${entry}`; note.updated = now; }
+  else { note = newBlankNote({ kind: 'daily', dateKey: key, title: `${en ? 'Daily note' : 'บันทึกประจำวัน'} · ${formatDateKey(key)}`, body: entry }); state.notes.unshift(note); }
+  await putNote(note);
+  $('#dailyNoteText').value = '';
+  try { localStorage.removeItem('note-daily-draft'); } catch {}
+  $('#dailyNoteStatus').textContent = en ? 'Saved in your daily notes' : 'เก็บไว้ในบันทึกประจำวันแล้ว';
+  await recordUsageEvent('daily-note');
+  await selectNote(note.id);
+  toast(en ? 'Daily note saved' : 'บันทึกโน้ตประจำวันแล้ว');
+}
+async function addCalendarReminder() {
+  const title = $('#reminderText').value.trim(), time = $('#reminderTime').value;
+  if (!title) { $('#reminderText').focus(); return toast(currentLanguage() === 'en' ? 'Add a reminder title' : 'พิมพ์เรื่องที่ต้องการเตือนก่อน'); }
+  if (!time) return toast(currentLanguage() === 'en' ? 'Choose a time' : 'เลือกเวลาก่อน');
+  const dueAt = new Date(`${state.selectedCalendarDate}T${time}:00`).getTime();
+  if (!Number.isFinite(dueAt) || dueAt <= Date.now()) return toast(currentLanguage() === 'en' ? 'Choose a future date and time' : 'เลือกวันและเวลาที่ยังมาไม่ถึง');
+  state.reminders.push({ id: uid(), title: title.slice(0, 180), dueAt, done: false, createdAt: Date.now(), notifiedAt: 0 });
+  $('#reminderText').value = '';
+  await savePersonalState(); await recordUsageEvent('reminder'); renderDailyHub();
+  toast(currentLanguage() === 'en' ? 'Reminder saved' : 'บันทึกการเตือนแล้ว');
+}
+async function checkDueReminders() {
+  const now = Date.now(), staleCutoff = now - 86400000;
+  const due = state.reminders.filter(item => !item.done && !Number(item.notifiedAt) && Number(item.dueAt) <= now && Number(item.dueAt) > staleCutoff).slice(0, 3);
+  if (!due.length) return;
+  const en = currentLanguage() === 'en';
+  for (const item of due) {
+    item.notifiedAt = now;
+    const body = `${formatClock(Number(item.dueAt))} · ${item.title}`;
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(en ? 'Note-for-life reminder' : 'ถึงเวลาเตือนจาก Note-for-life', { body }); else toast(`${en ? 'Reminder' : 'เตือน'} · ${body}`); }
+    catch { toast(`${en ? 'Reminder' : 'เตือน'} · ${body}`); }
+  }
+  await savePersonalState(); renderDailyHub();
+}
+async function enableReminderNotifications() {
+  if (!('Notification' in window)) return toast(currentLanguage() === 'en' ? 'Browser notifications are not supported' : 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน');
+  try {
+    const permission = await Notification.requestPermission(); renderNotificationControls();
+    if (permission === 'granted') { toast(currentLanguage() === 'en' ? 'Notifications enabled' : 'เปิดการแจ้งเตือนแล้ว'); await checkDueReminders(); }
+    else toast(currentLanguage() === 'en' ? 'Notifications were not enabled' : 'ยังไม่ได้เปิดการแจ้งเตือน');
+  } catch { toast(currentLanguage() === 'en' ? 'Could not enable notifications in this browser' : 'เปิดการแจ้งเตือนในเบราว์เซอร์นี้ไม่ได้'); }
+}
 function fileName(title, ext) { return `${(title || 'โน้ต').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').slice(0, 70)}.${ext}`; }
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3000); }
 function setSidebar(open) { $('#sidebar').classList.toggle('open', open); $('#sidebarOverlay').hidden = !open; $('#menuButton').setAttribute('aria-expanded', String(open)); }
@@ -53,6 +220,18 @@ function applyLanguage(language) {
   set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note · drag nodes to arrange' : 'สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้'); set('#mindmapAdd', lang === 'en' ? '+ Add node' : '＋ เพิ่มก้อน'); set('#mindmapReset', lang === 'en' ? 'Reset layout' : 'จัดใหม่'); set('#mindmapFullscreen', lang === 'en' ? 'Full screen' : 'เต็มจอ');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
   const en = lang === 'en';
+  set('#dailyHubHeading', en ? 'Your everyday notes' : 'จดเรื่องของคุณ');
+  set('#dailyHubIntro', en ? 'Capture small things without attaching a file · everything stays in this browser' : 'จดเรื่องเล็ก ๆ ได้เลย ไม่ต้องแนบไฟล์ · ข้อมูลอยู่ในเบราว์เซอร์นี้');
+  set('#dailyNoteLabel', en ? 'A quick note for today' : 'บันทึกด่วนของวันนี้');
+  const dailyNoteText = $('#dailyNoteText'); if (dailyNoteText) dailyNoteText.placeholder = en ? 'Write something you want to remember. Your draft is saved as you type…' : 'พิมพ์สิ่งที่อยากจำ แล้วกดบันทึก หรือกลับมาทำต่อทีหลังได้...';
+  set('#dailyNoteStatus', en ? 'Draft saves in this browser as you type' : 'บันทึกฉบับร่างในเบราว์เซอร์อัตโนมัติ');
+  set('#saveDailyNote', en ? 'Save to my notes' : 'บันทึกไว้ในโน้ตของฉัน');
+  set('#personalizationHint', en ? 'Shortcuts adapt to what you use most. This stays on this device.' : 'ทางลัดจะปรับตามสิ่งที่คุณใช้บ่อย ข้อมูลการใช้อยู่ในเบราว์เซอร์นี้');
+  set('#reminderLabel', en ? 'What should I remind you about?' : 'เตือนเรื่องอะไร');
+  const reminderText = $('#reminderText'); if (reminderText) reminderText.placeholder = en ? 'e.g. Call Mum' : 'เช่น โทรหาคุณแม่';
+  set('#reminderTimeLabel', en ? 'Time' : 'เวลา'); set('#addReminder', en ? '＋ Add reminder' : '＋ เพิ่มเตือน');
+  $('#calendarPrev')?.setAttribute('aria-label', en ? 'Previous month' : 'เดือนก่อนหน้า'); $('#calendarNext')?.setAttribute('aria-label', en ? 'Next month' : 'เดือนถัดไป');
+  set('#notificationStatus', en ? 'Reminders appear while this page is open' : 'เตือนให้เมื่อเปิดเว็บนี้อยู่');
   set('.hero-steps span:nth-child(1)', en ? '01 Read a file' : '01 อ่านไฟล์'); set('.hero-steps span:nth-child(2)', en ? '02 Get a summary' : '02 ได้สรุป'); set('.hero-steps span:nth-child(3)', en ? '03 Remember it' : '03 จำได้ง่าย');
   set('.file-drop strong', en ? 'Drop a file here or click to choose' : 'วางไฟล์ที่นี่ หรือคลิกเพื่อเลือก'); set('.file-drop small', en ? 'TXT · MD · PDF · Images | up to 25 MB each' : 'TXT · MD · PDF · รูปภาพ | สูงสุด 25 MB ต่อไฟล์'); set('#uploadStatus', en ? 'Choose a file and the summary will appear below' : 'เลือกไฟล์แล้วรอสักครู่ สรุปจะปรากฏด้านล่าง');
   set('.summary-head strong', en ? 'Key points' : 'ใจความสำคัญ'); set('#copySummary', en ? 'Copy' : 'คัดลอก'); set('#downloadSummary', en ? 'Download summary' : 'ดาวน์โหลดสรุป'); set('#localAiButton', en ? '✨ Improve with local AI' : '✨ ปรับสรุปด้วย AI ในเครื่อง'); const styleLabel = document.querySelector('.ai-style-picker'), deviceLabel = document.querySelector('.ai-device-picker'); if (styleLabel?.firstChild) styleLabel.firstChild.nodeValue = en ? 'Style ' : 'รูปแบบ '; if (deviceLabel?.firstChild) deviceLabel.firstChild.nodeValue = en ? 'Run on ' : 'ใช้เครื่อง ';
@@ -71,6 +250,7 @@ function applyLanguage(language) {
   try { localStorage.setItem('note-language', lang); } catch {}
   const select = $('#languageSelect'); if (select) select.value = lang;
   if (state.notes?.length) { renderList(); renderInsights(); renderImages(); }
+  applyNoteMode(activeNote()); renderDailyHub();
 }
 function initLanguage() { let language = ''; try { language = localStorage.getItem('note-language') || ''; } catch {} if (!language) language = navigator.language?.toLowerCase().startsWith('th') ? 'th' : 'en'; applyLanguage(language); }
 
@@ -97,15 +277,16 @@ function dbAction(store, mode, callback) {
     tx.onerror = () => reject(tx.error);
   });
 }
-const getAllNotes = () => dbAction(STORE_NOTES, 'readonly', s => s.getAll());
+const getAllNotes = async () => (await dbAction(STORE_NOTES, 'readonly', s => s.getAll())).filter(note => !note?._appState);
 const putNote = note => dbAction(STORE_NOTES, 'readwrite', s => s.put(note));
+const getAppState = () => dbAction(STORE_NOTES, 'readonly', s => s.get(APP_STATE_ID));
 const deleteNoteDb = id => dbAction(STORE_NOTES, 'readwrite', s => s.delete(id));
 const getImage = id => dbAction(STORE_IMAGES, 'readonly', s => s.get(id));
 const putImage = image => dbAction(STORE_IMAGES, 'readwrite', s => s.put(image));
 const deleteImageDb = id => dbAction(STORE_IMAGES, 'readwrite', s => s.delete(id));
 const activeNote = () => state.notes.find(note => note.id === state.activeId);
 
-function newBlankNote() { return { id: uid(), title: '', body: '', summary: '', imageIds: [], whiteboard: '', created: Date.now(), updated: Date.now() }; }
+function newBlankNote(fields = {}) { return { id: uid(), title: '', body: '', summary: '', imageIds: [], whiteboard: '', created: Date.now(), updated: Date.now(), ...fields }; }
 async function createNote() {
   await flushSave();
   const note = newBlankNote();
@@ -131,6 +312,7 @@ async function selectNote(id) {
   $('#bodyInput').value = note.body;
   $('#summaryInput').value = note.summary;
   $('#summaryInput').hidden = false;
+  applyNoteMode(note);
   $('#breadcrumbTitle').textContent = note.title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่');
   $('#dateLabel').textContent = formatDate(note.created);
   $('#summaryMethod').textContent = note.summary ? (currentLanguage() === 'en' ? 'Saved · editable' : 'บันทึกแล้ว · แก้ไขได้') : (currentLanguage() === 'en' ? 'Ready to create' : 'พร้อมสร้าง');
@@ -297,9 +479,9 @@ async function stageFiles(fileList) {
   }
   const added = await applyImported({ auto: true });
   if (!added) return;
-  await generateSummary();
+  await generateSummary({ trackUsage: false });
   setUploadStatus(`อ่านและสรุปแล้ว ${pending.entries.length} ไฟล์${failed ? ` · มี ${failed} ไฟล์ที่อ่านไม่สำเร็จ` : ''}`, failed ? 'error' : 'done');
-  // AI is user-triggered only. This keeps import predictable and prevents two summaries racing each other.
+  // Keep import processing sequential so overlapping files do not overwrite one another.
 }
 async function applyImported({ auto = false } = {}) {
   const pending = pendingForActiveNote(); if (!pending || state.importBusy) return;
@@ -311,6 +493,7 @@ async function applyImported({ auto = false } = {}) {
   area.value += `${area.value.trim() ? '\n\n' : ''}${additions.join('\n\n')}\n`;
   queueSave(); await flushSave();
   state.pendingImports.delete(state.activeId); renderImportReview(); updateCount();
+  await recordUsageEvent('file-import');
   if (!auto) { setUploadStatus('เพิ่มข้อมูลแล้ว กำลังสร้างสรุป...', 'working'); await generateSummary(); setUploadStatus('อ่านและสรุปแล้ว', 'done'); }
   return true;
 }
@@ -363,6 +546,7 @@ function insightPoints() {
 function renderInsights() {
   const points = insightPoints(), grid = $('#highlightGrid'), map = $('#mindmap'), section = $('#insightSection');
   if (!grid || !map) return;
+  if (activeNote()?.kind === 'daily') { if (section) section.hidden = true; return; }
   if (!points.length) { if (section) section.hidden = true; grid.innerHTML = '<div class="insight-empty">เพิ่ม PDF หรือข้อความ แล้วระบบจะทำไฮไลต์กับแผนผังให้อัตโนมัติ</div>'; map.innerHTML = '<div class="mindmap-empty">ยังไม่มีข้อมูลสำหรับทำแผนผัง</div>'; return; }
   if (section) section.hidden = false;
   const colors = ['yellow', 'mint', 'lavender', 'peach', 'blue', 'rose'];
@@ -504,11 +688,12 @@ function setupWhiteboard() {
   canvas.addEventListener('touchmove', event => event.preventDefault(), { passive: false });
   setBoardTool('pen');
 }
-async function generateSummary() {
+async function generateSummary({ trackUsage = true } = {}) {
   await flushSave();
   const note = activeNote(), source = note?.body.trim();
   const en = currentLanguage() === 'en';
   if (!source) { $('#bodyInput').focus(); return toast(en ? 'Add text or a file before creating a summary' : 'เพิ่มข้อความหรือไฟล์ก่อนสร้างสรุป'); }
+  if (trackUsage) await recordUsageEvent('summary');
   $('#summaryInput').value = localSummary(source);
   $('#summaryMethod').textContent = en ? 'Quick key points from the source · editable' : 'สรุปอัตโนมัติจากต้นฉบับ · แก้ไขได้';
   queueSave();
@@ -599,7 +784,7 @@ async function exportNote(type) {
   const assets = (await Promise.all(note.imageIds.map(getImage))).filter(Boolean);
   if (type === 'backup') {
     const images = await Promise.all(assets.map(async asset => ({ id: asset.id, name: asset.name, type: asset.type, data: await blobToDataUrl(asset.blob) })));
-    download(new Blob([JSON.stringify({ format: 'laonote-v1', note, images }, null, 2)], { type: 'application/json' }), fileName(title, 'json')); return;
+    download(new Blob([JSON.stringify({ format: 'laonote-v1', note, images, reminders: state.reminders }, null, 2)], { type: 'application/json' }), fileName(title, 'json')); return;
   }
   if (type === 'html') {
     const imageHtml = (await Promise.all(assets.map(async asset => `<figure><img src="${await blobToDataUrl(asset.blob)}" alt="${escapeHtml(asset.name)}"><figcaption>${escapeHtml(asset.name)}</figcaption></figure>`))).join('');
@@ -631,6 +816,12 @@ async function importBackup(file) {
     await putImage({ id, name: String(asset.name || 'รูปนำเข้า'), type: blob.type, blob });
     note.imageIds.push(id);
   }
+  if (Array.isArray(backup.reminders)) {
+    const restored = backup.reminders.filter(item => item && typeof item.title === 'string' && Number.isFinite(Number(item.dueAt)))
+      .slice(0, 500).map(item => ({ id: uid(), title: item.title.slice(0, 180), dueAt: Number(item.dueAt), done: Boolean(item.done), createdAt: Number(item.createdAt) || Date.now(), notifiedAt: Number(item.notifiedAt) || 0 }));
+    state.reminders.push(...restored);
+    await savePersonalState(); renderDailyHub();
+  }
   await flushSave(); await putNote(note); state.notes.unshift(note); await selectNote(note.id);
   $('#exportModal').hidden = true; toast('นำเข้าโน้ตสำเร็จ');
 }
@@ -642,8 +833,62 @@ async function deleteActiveNote() {
   if (!state.notes.length) await createNote(); else await selectNote(state.notes[0].id);
   toast('ลบโน้ตแล้ว');
 }
+async function initDailyHub() {
+  const today = new Date();
+  state.selectedCalendarDate = dateKey(today);
+  state.calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
+  state.reminderTimeSuggested = false;
+  await loadPersonalState();
+  try {
+    const draft = localStorage.getItem('note-daily-draft') || '';
+    if (draft) { $('#dailyNoteText').value = draft; $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft restored · save it to keep it in your notes' : 'กู้ฉบับร่างแล้ว · กดบันทึกเพื่อเก็บไว้ในโน้ต'; }
+  } catch {}
+  renderDailyHub();
+  clearInterval(state.reminderTimer);
+  state.reminderTimer = setInterval(() => checkDueReminders().catch(error => console.error('Reminder check failed', error)), 30000);
+  await checkDueReminders();
+}
 function bindEvents() {
   $('#newNote').addEventListener('click', createNote);
+  $('#dailyNoteText').addEventListener('input', () => {
+    clearTimeout(bindEvents.draftTimer);
+    $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Saving draft…' : 'กำลังบันทึกฉบับร่าง...';
+    bindEvents.draftTimer = setTimeout(() => {
+      try { localStorage.setItem('note-daily-draft', $('#dailyNoteText').value); $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft saved in this browser' : 'บันทึกฉบับร่างไว้ในเบราว์เซอร์แล้ว'; }
+      catch { $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft could not be saved; use Save to my notes' : 'บันทึกฉบับร่างไม่ได้ กรุณากดบันทึกไว้ในโน้ต'; }
+    }, 350);
+  });
+  $('#saveDailyNote').addEventListener('click', () => saveDailyNote().catch(error => { console.error(error); toast(currentLanguage() === 'en' ? 'Could not save the daily note' : 'บันทึกโน้ตประจำวันไม่สำเร็จ'); }));
+  $('#smartShortcut').addEventListener('click', async () => {
+    const action = $('#smartShortcut').dataset.action || 'daily-note';
+    if (action === 'daily-note') { $('#dailyNoteText').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#dailyNoteText').focus(); return; }
+    if (action === 'reminder') { $('#reminderText').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#reminderText').focus(); return; }
+    let note = state.notes.find(item => item.kind !== 'daily' && item.body?.trim());
+    if (!note) note = state.notes.find(item => item.kind !== 'daily');
+    if (note) await selectNote(note.id); else await createNote();
+    if (action === 'summary' && activeNote()?.body?.trim()) await generateSummary();
+    else if (action === 'summary') { $('#bodyInput').focus(); toast(currentLanguage() === 'en' ? 'Add some text, then create your summary' : 'เพิ่มข้อความก่อน แล้วกดสรุปได้เลย'); }
+    else { $('.import-section').scrollIntoView({ behavior: 'smooth', block: 'center' }); toast(currentLanguage() === 'en' ? 'Your note is ready for a file' : 'เปิดโน้ตให้แล้ว เพิ่มไฟล์ได้เลย'); }
+  });
+  $('#calendarPrev').addEventListener('click', () => { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() - 1, 1, 12); renderDailyHub(); });
+  $('#calendarNext').addEventListener('click', () => { state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + 1, 1, 12); renderDailyHub(); });
+  $('#calendarDays').addEventListener('click', event => {
+    const button = event.target.closest('[data-calendar-date]'); if (!button) return;
+    state.selectedCalendarDate = button.dataset.calendarDate;
+    const selected = dateFromKey(state.selectedCalendarDate); state.calendarMonth = new Date(selected.getFullYear(), selected.getMonth(), 1, 12);
+    renderDailyHub();
+  });
+  $('#addReminder').addEventListener('click', () => addCalendarReminder().catch(error => { console.error(error); toast(currentLanguage() === 'en' ? 'Could not save the reminder' : 'บันทึกการเตือนไม่สำเร็จ'); }));
+  $('#reminderText').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); addCalendarReminder().catch(console.error); } });
+  $('#reminderList').addEventListener('click', async event => {
+    const doneButton = event.target.closest('[data-reminder-done]'), deleteButton = event.target.closest('[data-reminder-delete]');
+    if (doneButton) { const item = state.reminders.find(reminder => reminder.id === doneButton.dataset.reminderDone); if (!item) return; item.done = !item.done; if (!item.done) item.notifiedAt = 0; }
+    else if (deleteButton) state.reminders = state.reminders.filter(reminder => reminder.id !== deleteButton.dataset.reminderDelete);
+    else return;
+    try { await savePersonalState(); renderDailyHub(); }
+    catch (error) { console.error(error); toast(currentLanguage() === 'en' ? 'Could not update the reminder' : 'ปรับรายการเตือนไม่สำเร็จ'); }
+  });
+  $('#notificationButton').addEventListener('click', enableReminderNotifications);
   $('#searchInput').addEventListener('input', renderList);
   $('#noteList').addEventListener('click', event => { const item = event.target.closest('[data-id]'); if (item) selectNote(item.dataset.id); });
   $('#noteList').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.closest('[data-id]')?.click(); });
@@ -703,6 +948,7 @@ function bindEvents() {
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDueReminders().catch(console.error); });
 }
 async function init() {
   initTheme();
@@ -714,7 +960,7 @@ async function init() {
   let webGpuReady = Boolean(navigator.gpu);
   try { if (webGpuReady) webGpuReady = Boolean(await navigator.gpu.requestAdapter()); } catch { webGpuReady = false; }
   if (!webGpuReady) $('#localAiStatus').textContent = currentLanguage() === 'en' ? 'WebGPU not found · the button will use the light CPU mode' : 'ไม่พบ WebGPU · กดปุ่มเพื่อใช้ AI ในเครื่องโหมดเบา (CPU)';
-  try { state.db = await openDb(); state.notes = await getAllNotes(); if (!state.notes.length) { const note = newBlankNote(); state.notes.push(note); await putNote(note); } await selectNote([...state.notes].sort((a,b) => b.updated-a.updated)[0].id); setSaveStatus('บันทึกแล้ว'); }
+  try { state.db = await openDb(); state.notes = await getAllNotes(); await initDailyHub(); if (!state.notes.length) { const note = newBlankNote(); state.notes.push(note); await putNote(note); } await selectNote([...state.notes].sort((a,b) => b.updated-a.updated)[0].id); setSaveStatus('บันทึกแล้ว'); }
   catch (error) { console.error(error); setSaveStatus('จัดเก็บไม่ได้'); toast('เปิดที่เก็บข้อมูลไม่สำเร็จ กรุณาใช้เบราว์เซอร์ปกติ'); }
 }
 init();

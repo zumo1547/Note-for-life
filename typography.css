@@ -171,6 +171,65 @@ body:has(.mindmap-wrap:fullscreen),body.mindmap-fullscreen-open { overflow:hidde
 body[data-theme="dark"] .mindmap-tools select { background:#202d43; border-color:#536783; color:#e7effb; color-scheme:dark; }
 body[data-theme="dark"] .mindmap-tools .outline-button { background:#202d43; border-color:#536783; color:#e7effb; }
 
+/* Everyday notes and calendar: compact, readable, and theme-aware. */
+.daily-hub { border-color:#dce2fb; background:linear-gradient(145deg,#fff 0%,#f8f9ff 100%); }
+.daily-hub-head { align-items:flex-start; flex-wrap:wrap; }
+.daily-step { font-size:18px; }
+.daily-hub-head .section-head, .daily-hub-head>div { min-width:0; }
+.smart-shortcut { flex:none; }
+.personalization-hint { display:block; margin:7px 0 18px 47px; color:#7886a0; font-size:11px; line-height:1.65; }
+.daily-hub-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr); gap:16px; align-items:start; }
+.daily-capture,.daily-calendar { min-width:0; border:1px solid #e2e7f2; border-radius:14px; background:#fff; padding:16px; }
+.daily-label { display:block; margin:0 0 8px; color:#293852; font-size:12px; font-weight:600; }
+.daily-capture textarea,.reminder-title-input { box-sizing:border-box; width:100%; border:1px solid #dfe5f0; border-radius:10px; background:#fbfcff; color:#263650; font:inherit; font-size:13px; line-height:1.75; padding:12px; outline:none; }
+.daily-capture textarea { min-height:124px; resize:vertical; }
+.daily-capture textarea:focus,.reminder-title-input:focus,.reminder-time-label input:focus { border-color:#7887ed; box-shadow:0 0 0 3px #6174dc20; }
+.daily-capture-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.daily-capture-actions span,.notification-row small { color:#7886a0; font-size:11px; line-height:1.55; }
+.calendar-heading { display:grid; grid-template-columns:34px 1fr 34px; align-items:center; gap:6px; margin-bottom:10px; text-align:center; color:#293852; }
+.calendar-heading .icon-button { width:34px; height:34px; border:1px solid #e1e6f1; border-radius:9px; background:#f8f9fd; font-size:22px; }
+.calendar-weekdays,.calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; }
+.calendar-weekdays { margin-bottom:4px; color:#7c89a0; font-size:10px; }
+.calendar-weekdays span { padding:4px 0; }
+.calendar-day { position:relative; display:grid; place-items:center; aspect-ratio:1; min-width:0; padding:0; border:1px solid transparent; border-radius:9px; background:transparent; color:#374761; font:inherit; font-size:11px; cursor:pointer; }
+.calendar-day:hover { background:#f1f3ff; }
+.calendar-day.outside-month { color:#b3bdcc; }
+.calendar-day.today { border-color:#8793e7; }
+.calendar-day.selected { background:#586ce2; color:#fff; font-weight:600; }
+.calendar-day i { position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:#d49b35; }
+.calendar-day.selected i { background:#fff0a8; }
+.calendar-selected-date { border-top:1px solid #edf0f5; margin:10px 0 12px; padding-top:10px; color:#64728a; font-size:11px; }
+.reminder-title-input { padding:9px 11px; font-size:12px; }
+.reminder-create-row { display:flex; justify-content:space-between; align-items:end; gap:8px; margin-top:9px; }
+.reminder-time-label { display:grid; gap:4px; color:#7886a0; font-size:10px; }
+.reminder-time-label input { width:116px; box-sizing:border-box; border:1px solid #dfe5f0; border-radius:9px; background:#fbfcff; color:#263650; font:inherit; font-size:12px; padding:8px; }
+.adaptive-hint { display:block; margin:8px 0; color:#8490a4; font-size:10px; line-height:1.5; }
+.reminder-list { display:grid; gap:6px; }
+.reminder-item { display:grid; grid-template-columns:28px 48px minmax(0,1fr) auto 28px; align-items:center; gap:6px; min-height:37px; padding:5px 7px; border:1px solid #e9edf4; border-radius:9px; color:#34435a; font-size:11px; }
+.reminder-item time { color:#6675c8; font-weight:600; }
+.reminder-item>span { overflow-wrap:anywhere; }
+.reminder-item.is-done>span { color:#929cad; text-decoration:line-through; }
+.reminder-item.is-overdue { border-color:#f0d3bb; background:#fff9f3; }
+.reminder-item small { color:#b46b29; font-size:9px; }
+.reminder-check,.reminder-delete { width:26px; height:26px; border:0; border-radius:7px; background:#f1f3fa; color:#6172ce; cursor:pointer; }
+.reminder-delete { color:#8994a6; font-size:17px; }
+.reminder-empty { margin:3px 0; color:#97a1b1; font-size:11px; }
+.notification-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 10px; margin-top:9px; padding-top:8px; border-top:1px solid #edf0f5; }
+.notification-row .quiet-button { padding:5px 0; color:#5869c7; }
+.notification-row .quiet-button:disabled { color:#919bad; }
+body[data-theme="dark"] .daily-hub { background:linear-gradient(145deg,#182438,#1c2a41); border-color:#34445e; }
+body[data-theme="dark"] .daily-capture,body[data-theme="dark"] .daily-calendar { background:#1d2a40; border-color:#3a4a64; }
+body[data-theme="dark"] .daily-label,body[data-theme="dark"] .calendar-heading { color:#e5edf9; }
+body[data-theme="dark"] .daily-capture textarea,body[data-theme="dark"] .reminder-title-input,body[data-theme="dark"] .reminder-time-label input { background:#152136; border-color:#435570; color:#e5edf9; color-scheme:dark; }
+body[data-theme="dark"] .calendar-day { color:#d5deed; } body[data-theme="dark"] .calendar-day.outside-month { color:#72819a; } body[data-theme="dark"] .calendar-day:hover,body[data-theme="dark"] .calendar-heading .icon-button { background:#26364f; color:#e5edf9; }
+body[data-theme="dark"] .calendar-day.selected { background:#586ce2; } body[data-theme="dark"] .reminder-item { background:#202d43; border-color:#3a4a64; color:#dce6f5; } body[data-theme="dark"] .reminder-item.is-overdue { background:#352d2b; border-color:#685044; }
+body[data-theme="cream"] .daily-hub { background:linear-gradient(145deg,#fffdf8,#fbf5e9); border-color:#eadfcf; }
+body[data-theme="cream"] .daily-capture,body[data-theme="cream"] .daily-calendar { background:#fffefa; border-color:#eadfcf; }
+body[data-theme="cream"] .daily-capture textarea,body[data-theme="cream"] .reminder-title-input,body[data-theme="cream"] .reminder-time-label input { background:#fffaf1; border-color:#eadfcf; color:#392f25; }
+body[data-theme="cream"] .calendar-day.selected { background:#b77b2c; } body[data-theme="cream"] .calendar-day.today { border-color:#c58a38; }
+@media(max-width:850px) { .daily-hub-grid { grid-template-columns:1fr; } }
+@media(max-width:500px) { .daily-hub-head { align-items:flex-start; } .daily-hub-head>div { align-items:flex-start; } .daily-hub-head .smart-shortcut { width:100%; } .personalization-hint { margin-left:0; } .daily-capture,.daily-calendar { padding:12px; } .calendar-weekdays,.calendar-days { gap:2px; } .calendar-day { border-radius:7px; font-size:10px; } .daily-capture-actions { align-items:stretch; } .daily-capture-actions .primary-button { width:100%; } .reminder-create-row { align-items:end; } .reminder-item { grid-template-columns:25px 42px minmax(0,1fr) 25px; } .reminder-item small { display:none; } }
+
 /* One calm type scale across the whole notebook. */
 body { font-size:14px; font-weight:400; letter-spacing:.005em; }
 h1, h2, h3, h4, strong, .title-input, .brand strong, .note-item strong, .section-label { font-weight:600; }
