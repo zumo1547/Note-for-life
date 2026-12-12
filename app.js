@@ -46,15 +46,15 @@ function renderPersonalizedShortcut() {
   const button = $('#smartShortcut'), hint = $('#personalizationHint'); if (!button || !hint) return;
   const en = currentLanguage() === 'en', action = localUsageRecommendation();
   const text = {
-    'daily-note': en ? '＋ Quick note' : '＋ จดบันทึกด่วน',
+    'daily-note': en ? '＋ Write a note' : '＋ เขียนบันทึก',
     reminder: en ? '◷ Add a reminder' : '◷ เพิ่มการเตือน',
     'file-import': en ? '＋ Add a file' : '＋ เพิ่มไฟล์',
-    summary: en ? '✦ Summarize this note' : '✦ สรุปโน้ตนี้'
+    summary: en ? '✦ View summary' : '✦ ดูสรุป'
   };
   button.textContent = text[action] || text['daily-note']; button.dataset.action = action;
   hint.textContent = en
-    ? (state.usage.length >= 3 ? 'This shortcut adapts to what you use most. Your activity stays in this browser.' : 'This shortcut will adapt as you use the app. Activity stays in this browser.')
-    : (state.usage.length >= 3 ? 'ทางลัดปรับตามสิ่งที่คุณใช้บ่อย ข้อมูลการใช้อยู่ในเบราว์เซอร์นี้' : 'ทางลัดจะปรับตามการใช้งานของคุณ ข้อมูลอยู่ในเบราว์เซอร์นี้');
+    ? 'Your notes and reminders stay in this browser.'
+    : 'โน้ตและรายการเตือนเก็บไว้ในเบราว์เซอร์นี้';
 }
 function preferredReminderTime() {
   const cutoff = Date.now() - 180 * 86400000, buckets = new Map();
@@ -73,6 +73,8 @@ function renderDailyHub() {
   const monthLabel = $('#calendarMonthLabel'), daysGrid = $('#calendarDays'), weekdays = $('#calendarWeekdays');
   if (!monthLabel || !daysGrid || !state.calendarMonth || !state.selectedCalendarDate) return;
   const en = currentLanguage() === 'en', locale = en ? 'en-US' : 'th-TH';
+  const dateButtonLabel = $('#dailyDateLabel');
+  if (dateButtonLabel) dateButtonLabel.textContent = state.selectedCalendarDate === dateKey() ? (en ? 'Today' : 'วันนี้') : formatDateKey(state.selectedCalendarDate);
   monthLabel.textContent = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(state.calendarMonth);
   const monday = new Date(2024, 0, 1); // 1 Jan 2024 was a Monday; use it to build localized weekday labels.
   weekdays.innerHTML = Array.from({ length: 7 }, (_, index) => { const day = new Date(monday); day.setDate(monday.getDate() + index); return `<span>${escapeHtml(new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(day))}</span>`; }).join('');
@@ -117,9 +119,6 @@ function renderNotificationControls() {
 }
 function applyNoteMode(note) {
   const daily = note?.kind === 'daily', en = currentLanguage() === 'en';
-  $('.hero').hidden = daily;
-  $('.import-section').hidden = daily;
-  $('.summary-section').hidden = daily;
   $('.insight-section').hidden = daily;
   $('#sourceHeading').textContent = daily ? (en ? 'My daily note' : 'บันทึกของฉัน') : languageText[currentLanguage()].source;
   $('.source-section .section-head p').textContent = daily ? (en ? 'Write freely · saved automatically' : 'จดได้ตามสบาย · บันทึกอัตโนมัติ') : languageText[currentLanguage()].sourceSub;
@@ -130,14 +129,14 @@ async function saveDailyNote() {
   if (!text) { $('#dailyNoteText').focus(); return toast(currentLanguage() === 'en' ? 'Write a note first' : 'เขียนข้อความก่อนบันทึก'); }
   clearTimeout(bindEvents.draftTimer);
   await flushSave();
-  const key = dateKey(), now = Date.now(), en = currentLanguage() === 'en';
+  const key = state.selectedCalendarDate || dateKey(), time = $('#dailyNoteTime').value || formatClock(Date.now()), entryAt = new Date(`${key}T${time}:00`).getTime(), now = Date.now(), en = currentLanguage() === 'en';
   let note = state.notes.find(item => item.kind === 'daily' && item.dateKey === key);
-  const entry = `${formatClock(now)} · ${text}`;
+  const entry = `${formatClock(entryAt)} · ${text}`;
   if (note) { note.body = `${note.body.trim()}${note.body.trim() ? '\n\n' : ''}${entry}`; note.updated = now; }
-  else { note = newBlankNote({ kind: 'daily', dateKey: key, title: `${en ? 'Daily note' : 'บันทึกประจำวัน'} · ${formatDateKey(key)}`, body: entry }); state.notes.unshift(note); }
+  else { note = newBlankNote({ kind: 'daily', dateKey: key, title: `${en ? 'Daily note' : 'บันทึกประจำวัน'} · ${formatDateKey(key)}`, body: entry, created: entryAt }); state.notes.unshift(note); }
   await putNote(note);
   $('#dailyNoteText').value = '';
-  try { localStorage.removeItem('note-daily-draft'); } catch {}
+  try { localStorage.removeItem('note-daily-draft'); localStorage.removeItem('note-daily-draft-date'); localStorage.removeItem('note-daily-draft-time'); } catch {}
   $('#dailyNoteStatus').textContent = en ? 'Saved in your daily notes' : 'เก็บไว้ในบันทึกประจำวันแล้ว';
   await recordUsageEvent('daily-note');
   await selectNote(note.id);
@@ -200,8 +199,8 @@ function applyTheme(theme) {
 }
 function initTheme() { let theme = 'cream'; try { theme = localStorage.getItem('note-theme') || theme; } catch {} applyTheme(theme); }
 const languageText = {
-  th: { brand: 'Note-for-life', tagline: 'พื้นที่อ่านและสรุปของคุณ', search: 'ค้นหาโน้ต', newNote: '+ สร้างโน้ตใหม่', notes: 'โน้ตของฉัน', delete: 'ลบโน้ตปัจจุบัน', saved: 'บันทึกในเบราว์เซอร์นี้', theme: 'ธีม', preview: 'ดูตัวอย่าง', export: '↧ ส่งออก', hero: 'วางไฟล์ แล้วเข้าใจเร็วขึ้น', heroSub: 'อ่านภาษาไทย สรุป ไฮไลต์ และวางแผนผังให้ในหน้าเดียว · ไม่ต้องมี API key', addFile: '＋ เพิ่มไฟล์', seeSummary: 'ดูสรุป', writeBoard: 'เขียนไวท์บอร์ด', import: 'วาง PDF หรือโน้ต', importSub: 'เว็บจะเพิ่มข้อความและทำสรุปให้ทันที', summary: 'สรุปของคุณ', summarySub: 'แก้ไขได้และดาวน์โหลดได้ทันที', summarize: '✦ สรุปใหม่', source: 'ข้อความต้นฉบับ', sourceSub: 'แก้ไขข้อความได้ แล้วกดสรุปใหม่', images: 'รูปประกอบ', board: 'ไวท์บอร์ดของฉัน', pen: 'ปากกา', eraser: 'ยางลบ', clear: 'ล้างกระดาน', fullscreen: 'เต็มจอ', close: 'กลับไปที่โน้ต' },
-  en: { brand: 'Note-for-life', tagline: 'Read, think, and keep your notes', search: 'Search notes', newNote: '+ New note', notes: 'My notes', delete: 'Delete current note', saved: 'Saved in this browser', theme: 'Theme', preview: 'Preview', export: '↧ Export', hero: 'Drop a file, understand it faster', heroSub: 'Read, summarize, highlight, and map ideas in one place · No API key', addFile: '＋ Add a file', seeSummary: 'View summary', writeBoard: 'Open whiteboard', import: 'Drop a PDF or note', importSub: 'Text is added and a summary is made for you', summary: 'Your summary', summarySub: 'Edit it or download it anytime', summarize: '✦ Summarize again', source: 'Original text', sourceSub: 'Edit the text, then summarize again', images: 'Images', board: 'My whiteboard', pen: 'Pen', eraser: 'Eraser', clear: 'Clear board', fullscreen: 'Full screen', close: 'Back to note' }
+  th: { brand: 'Note-for-life', tagline: 'พื้นที่อ่านและสรุปของคุณ', search: 'ค้นหาโน้ต', newNote: '+ สร้างโน้ตใหม่', notes: 'โน้ตของฉัน', delete: 'ลบโน้ตปัจจุบัน', saved: 'บันทึกในเบราว์เซอร์นี้', theme: 'ธีม', preview: 'ดูตัวอย่าง', export: '↧ ส่งออก', hero: 'จดบันทึกได้ทุกวัน อ่านไฟล์ก็เข้าใจง่ายขึ้น', heroSub: 'เขียนเรื่องที่อยากจำ ตั้งเตือนตามวัน หรือเพิ่ม PDF กับข้อความเพื่ออ่านสรุปในที่เดียว', addFile: '＋ เพิ่มไฟล์', seeSummary: 'ดูสรุป', writeBoard: 'เขียนไวท์บอร์ด', import: 'วาง PDF หรือโน้ต', importSub: 'เว็บจะเพิ่มข้อความและทำสรุปให้ทันที', summary: 'สรุปของคุณ', summarySub: 'แก้ไขได้และดาวน์โหลดได้ทันที', summarize: '✦ สรุปใหม่', source: 'ข้อความต้นฉบับ', sourceSub: 'แก้ไขข้อความได้ แล้วกดสรุปใหม่', images: 'รูปประกอบ', board: 'ไวท์บอร์ดของฉัน', pen: 'ปากกา', eraser: 'ยางลบ', clear: 'ล้างกระดาน', fullscreen: 'เต็มจอ', close: 'กลับไปที่โน้ต' },
+  en: { brand: 'Note-for-life', tagline: 'Read, think, and keep your notes', search: 'Search notes', newNote: '+ New note', notes: 'My notes', delete: 'Delete current note', saved: 'Saved in this browser', theme: 'Theme', preview: 'Preview', export: '↧ Export', hero: 'Write every day. Make sense of your files.', heroSub: 'Write down what matters, set a reminder, or add a PDF and get a clear summary.', addFile: '＋ Add a file', seeSummary: 'View summary', writeBoard: 'Open whiteboard', import: 'Drop a PDF or note', importSub: 'Text is added and a summary is made for you', summary: 'Your summary', summarySub: 'Edit it or download it anytime', summarize: '✦ Summarize again', source: 'Original text', sourceSub: 'Edit the text, then summarize again', images: 'Images', board: 'My whiteboard', pen: 'Pen', eraser: 'Eraser', clear: 'Clear board', fullscreen: 'Full screen', close: 'Back to note' }
 };
 function applyLanguage(language) {
   const lang = language === 'en' ? 'en' : 'th', t = languageText[lang];
@@ -215,24 +214,26 @@ function applyLanguage(language) {
   document.querySelectorAll('#themeSelect option').forEach((option, index) => { option.textContent = themeNames[index] || option.textContent; });
   const modalNames = lang === 'en' ? [['Warm cream', 'A warm notebook feel'], ['Clean white', 'Simple and spacious'], ['Midnight blue', 'Easy on the eyes at night']] : [['ครีมทอง', 'อบอุ่น เหมือนสมุดจดส่วนตัว'], ['ขาวสะอาด', 'เรียบ โล่ง อ่านง่าย'], ['มืดน้ำเงิน', 'สบายตาเมื่ออ่านตอนกลางคืน']];
   document.querySelectorAll('[data-theme-choice]').forEach((button, index) => { const strong = button.querySelector('strong'), small = button.querySelector('small'); if (strong) strong.textContent = modalNames[index][0]; if (small) small.textContent = modalNames[index][1]; });
-  set('.hero h1', t.hero); set('.hero p', t.heroSub); set('.hero-actions a:nth-child(1)', t.addFile); set('.hero-actions a:nth-child(2)', t.seeSummary); set('.hero-actions a:nth-child(3)', t.writeBoard);
+  set('.hero h1', t.hero); set('.hero p', t.heroSub);
   set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
   set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note · drag nodes to arrange' : 'สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้'); set('#mindmapAdd', lang === 'en' ? '+ Add node' : '＋ เพิ่มก้อน'); set('#mindmapReset', lang === 'en' ? 'Reset layout' : 'จัดใหม่'); set('#mindmapFullscreen', lang === 'en' ? 'Full screen' : 'เต็มจอ');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
   const en = lang === 'en';
-  set('#dailyHubHeading', en ? 'Your everyday notes' : 'จดเรื่องของคุณ');
-  set('#dailyHubIntro', en ? 'Capture small things without attaching a file · everything stays in this browser' : 'จดเรื่องเล็ก ๆ ได้เลย ไม่ต้องแนบไฟล์ · ข้อมูลอยู่ในเบราว์เซอร์นี้');
-  set('#dailyNoteLabel', en ? 'A quick note for today' : 'บันทึกด่วนของวันนี้');
-  const dailyNoteText = $('#dailyNoteText'); if (dailyNoteText) dailyNoteText.placeholder = en ? 'Write something you want to remember. Your draft is saved as you type…' : 'พิมพ์สิ่งที่อยากจำ แล้วกดบันทึก หรือกลับมาทำต่อทีหลังได้...';
-  set('#dailyNoteStatus', en ? 'Draft saves in this browser as you type' : 'บันทึกฉบับร่างในเบราว์เซอร์อัตโนมัติ');
-  set('#saveDailyNote', en ? 'Save to my notes' : 'บันทึกไว้ในโน้ตของฉัน');
-  set('#personalizationHint', en ? 'Shortcuts adapt to what you use most. This stays on this device.' : 'ทางลัดจะปรับตามสิ่งที่คุณใช้บ่อย ข้อมูลการใช้อยู่ในเบราว์เซอร์นี้');
+  set('.hero-actions a:nth-of-type(1)', t.addFile); set('.hero-actions a:nth-of-type(2)', t.seeSummary);
+  set('#dailyHubHeading', en ? "Today's note" : 'จดบันทึกของวันนี้');
+  set('#dailyHubIntro', en ? 'A quiet space for thoughts, plans, and things to remember.' : 'พื้นที่เขียนเรื่องราว แผนในแต่ละวัน และสิ่งที่อยากจำ');
+  set('#dailyNoteLabel', en ? 'Write a note' : 'เขียนบันทึก');
+  const dailyNoteText = $('#dailyNoteText'); if (dailyNoteText) dailyNoteText.placeholder = en ? 'Start writing. What would you like to remember today?' : 'เริ่มเขียนได้เลย วันนี้มีเรื่องอะไรที่อยากจำบ้าง...';
+  set('#dailyNoteStatus', en ? 'Draft saves as you type' : 'บันทึกฉบับร่างให้อัตโนมัติ');
+  set('#saveDailyNote', en ? 'Save note' : 'บันทึกโน้ต');
+  set('#dailyNoteTimeLabel', en ? 'Time' : 'เวลา'); set('#calendarPickerTitle', en ? 'Choose a date' : 'เลือกวันที่'); set('#calendarPopoverClose', en ? 'Done' : 'เสร็จ');
+  set('#personalizationHint', en ? 'Your notes and reminders stay in this browser.' : 'โน้ตและรายการเตือนเก็บไว้ในเบราว์เซอร์นี้');
   set('#reminderLabel', en ? 'What should I remind you about?' : 'เตือนเรื่องอะไร');
   const reminderText = $('#reminderText'); if (reminderText) reminderText.placeholder = en ? 'e.g. Call Mum' : 'เช่น โทรหาคุณแม่';
-  set('#reminderTimeLabel', en ? 'Time' : 'เวลา'); set('#addReminder', en ? '＋ Add reminder' : '＋ เพิ่มเตือน');
+  set('#reminderTimeLabel', en ? 'Reminder time' : 'เวลาเตือน'); set('#addReminder', en ? '＋ Add reminder' : '＋ เพิ่มเตือน');
   $('#calendarPrev')?.setAttribute('aria-label', en ? 'Previous month' : 'เดือนก่อนหน้า'); $('#calendarNext')?.setAttribute('aria-label', en ? 'Next month' : 'เดือนถัดไป');
   set('#notificationStatus', en ? 'Reminders appear while this page is open' : 'เตือนให้เมื่อเปิดเว็บนี้อยู่');
-  set('.hero-steps span:nth-child(1)', en ? '01 Read a file' : '01 อ่านไฟล์'); set('.hero-steps span:nth-child(2)', en ? '02 Get a summary' : '02 ได้สรุป'); set('.hero-steps span:nth-child(3)', en ? '03 Remember it' : '03 จำได้ง่าย');
+  set('.hero-steps span:nth-child(1)', en ? '01 Write or add a file' : '01 จดหรือเพิ่มไฟล์'); set('.hero-steps span:nth-child(2)', en ? '02 Pick a date and time' : '02 เลือกวันและเวลา'); set('.hero-steps span:nth-child(3)', en ? '03 Come back anytime' : '03 กลับมาอ่านได้');
   set('.file-drop strong', en ? 'Drop a file here or click to choose' : 'วางไฟล์ที่นี่ หรือคลิกเพื่อเลือก'); set('.file-drop small', en ? 'TXT · MD · PDF · Images | up to 25 MB each' : 'TXT · MD · PDF · รูปภาพ | สูงสุด 25 MB ต่อไฟล์'); set('#uploadStatus', en ? 'Choose a file and the summary will appear below' : 'เลือกไฟล์แล้วรอสักครู่ สรุปจะปรากฏด้านล่าง');
   set('.summary-head strong', en ? 'Key points' : 'ใจความสำคัญ'); set('#copySummary', en ? 'Copy' : 'คัดลอก'); set('#downloadSummary', en ? 'Download summary' : 'ดาวน์โหลดสรุป'); set('#localAiButton', en ? '✨ Improve with local AI' : '✨ ปรับสรุปด้วย AI ในเครื่อง'); const styleLabel = document.querySelector('.ai-style-picker'), deviceLabel = document.querySelector('.ai-device-picker'); if (styleLabel?.firstChild) styleLabel.firstChild.nodeValue = en ? 'Style ' : 'รูปแบบ '; if (deviceLabel?.firstChild) deviceLabel.firstChild.nodeValue = en ? 'Run on ' : 'ใช้เครื่อง ';
   const styles = en ? ['Easy study notes', 'Work summary', 'Explain like a friend'] : ['อ่านสอบเข้าใจง่าย', 'สรุปงานเป็นข้อ ๆ', 'อธิบายเหมือนเพื่อนเล่า']; document.querySelectorAll('#aiStyle option').forEach((option, index) => { option.textContent = styles[index]; });
@@ -838,9 +839,14 @@ async function initDailyHub() {
   state.selectedCalendarDate = dateKey(today);
   state.calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1, 12);
   state.reminderTimeSuggested = false;
+  const noteTime = $('#dailyNoteTime');
+  if (noteTime) noteTime.value = `${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')}`;
   await loadPersonalState();
   try {
     const draft = localStorage.getItem('note-daily-draft') || '';
+    const savedDate = localStorage.getItem('note-daily-draft-date'), savedTime = localStorage.getItem('note-daily-draft-time');
+    if (savedDate && /^\d{4}-\d{2}-\d{2}$/.test(savedDate) && dateKey(dateFromKey(savedDate)) === savedDate) { state.selectedCalendarDate = savedDate; const selected = dateFromKey(savedDate); state.calendarMonth = new Date(selected.getFullYear(), selected.getMonth(), 1, 12); }
+    if (savedTime && /^\d{2}:\d{2}$/.test(savedTime)) noteTime.value = savedTime;
     if (draft) { $('#dailyNoteText').value = draft; $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft restored · save it to keep it in your notes' : 'กู้ฉบับร่างแล้ว · กดบันทึกเพื่อเก็บไว้ในโน้ต'; }
   } catch {}
   renderDailyHub();
@@ -854,15 +860,29 @@ function bindEvents() {
     clearTimeout(bindEvents.draftTimer);
     $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Saving draft…' : 'กำลังบันทึกฉบับร่าง...';
     bindEvents.draftTimer = setTimeout(() => {
-      try { localStorage.setItem('note-daily-draft', $('#dailyNoteText').value); $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft saved in this browser' : 'บันทึกฉบับร่างไว้ในเบราว์เซอร์แล้ว'; }
+      try { localStorage.setItem('note-daily-draft', $('#dailyNoteText').value); localStorage.setItem('note-daily-draft-date', state.selectedCalendarDate); localStorage.setItem('note-daily-draft-time', $('#dailyNoteTime').value); $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft saved in this browser' : 'บันทึกฉบับร่างไว้ในเบราว์เซอร์แล้ว'; }
       catch { $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft could not be saved; use Save to my notes' : 'บันทึกฉบับร่างไม่ได้ กรุณากดบันทึกไว้ในโน้ต'; }
     }, 350);
   });
   $('#saveDailyNote').addEventListener('click', () => saveDailyNote().catch(error => { console.error(error); toast(currentLanguage() === 'en' ? 'Could not save the daily note' : 'บันทึกโน้ตประจำวันไม่สำเร็จ'); }));
+  $('#dailyDateButton').addEventListener('click', () => {
+    const panel = $('#calendarPopover'), open = !panel.classList.contains('is-open');
+    panel.classList.toggle('is-open', open); panel.setAttribute('aria-hidden', String(!open));
+    if (open) {
+      panel.removeAttribute('inert');
+      const revealPanel = event => { if (event.propertyName !== 'max-height') return; panel.removeEventListener('transitionend', revealPanel); if (panel.classList.contains('is-open')) panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      panel.addEventListener('transitionend', revealPanel);
+    } else panel.setAttribute('inert', '');
+    $('#dailyDateButton').setAttribute('aria-expanded', String(open));
+  });
+  const closeCalendarPopover = () => { const panel = $('#calendarPopover'); panel.classList.remove('is-open'); panel.setAttribute('aria-hidden', 'true'); panel.setAttribute('inert', ''); $('#dailyDateButton').setAttribute('aria-expanded', 'false'); };
+  $('#calendarPopoverClose').addEventListener('click', closeCalendarPopover);
+  $('#dailyNoteTime').addEventListener('change', () => { try { localStorage.setItem('note-daily-draft-time', $('#dailyNoteTime').value); } catch {} });
+  document.addEventListener('pointerdown', event => { if ($('#calendarPopover').classList.contains('is-open') && !event.target.closest('#calendarPopover') && !event.target.closest('#dailyDateButton')) closeCalendarPopover(); });
   $('#smartShortcut').addEventListener('click', async () => {
     const action = $('#smartShortcut').dataset.action || 'daily-note';
     if (action === 'daily-note') { $('#dailyNoteText').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#dailyNoteText').focus(); return; }
-    if (action === 'reminder') { $('#reminderText').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#reminderText').focus(); return; }
+    if (action === 'reminder') { if (!$('#calendarPopover').classList.contains('is-open')) $('#dailyDateButton').click(); $('#reminderText').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#reminderText').focus(); return; }
     let note = state.notes.find(item => item.kind !== 'daily' && item.body?.trim());
     if (!note) note = state.notes.find(item => item.kind !== 'daily');
     if (note) await selectNote(note.id); else await createNote();
@@ -876,6 +896,7 @@ function bindEvents() {
     const button = event.target.closest('[data-calendar-date]'); if (!button) return;
     state.selectedCalendarDate = button.dataset.calendarDate;
     const selected = dateFromKey(state.selectedCalendarDate); state.calendarMonth = new Date(selected.getFullYear(), selected.getMonth(), 1, 12);
+    try { localStorage.setItem('note-daily-draft-date', state.selectedCalendarDate); } catch {}
     renderDailyHub();
   });
   $('#addReminder').addEventListener('click', () => addCalendarReminder().catch(error => { console.error(error); toast(currentLanguage() === 'en' ? 'Could not save the reminder' : 'บันทึกการเตือนไม่สำเร็จ'); }));
@@ -945,7 +966,7 @@ function bindEvents() {
   $('#sidebarClose').addEventListener('click', () => setSidebar(false));
   $('#sidebarOverlay').addEventListener('click', () => setSidebar(false));
   window.addEventListener('resize', () => { clearTimeout(setupWhiteboard.resizeTimer); setupWhiteboard.resizeTimer = setTimeout(() => { syncBoardOrientation(); renderWhiteboard({ preserve: true }); }, 160); });
-  document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); });
+  document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); flushSave(); toast('บันทึกแล้ว'); } if (event.key === 'Escape') { document.querySelectorAll('.modal-backdrop').forEach(el => el.hidden = true); if ($('#calendarPopover').classList.contains('is-open')) $('#calendarPopoverClose').click(); } });
   window.addEventListener('beforeunload', () => { if (state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state.saveTimer) flushSave(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDueReminders().catch(console.error); });

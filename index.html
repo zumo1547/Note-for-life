@@ -23,7 +23,7 @@
   <meta name="theme-color" content="#f4f6f9">
   <title>Note-for-life — อ่านไฟล์ สรุป และจดให้เข้าใจง่าย</title>
   <link rel="stylesheet" href="styles.css?v=20261211-2">
-  <link rel="stylesheet" href="typography.css?v=20261212-3">
+  <link rel="stylesheet" href="typography.css?v=20261212-5">
   <link rel="icon" type="image/png" href="./assets/note-gold.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Note-for-life","url":"https://zumo1547.github.io/Note-for-life/","applicationCategory":"EducationApplication","operatingSystem":"Web browser","inLanguage":"th","description":"สมุดโน้ตสำหรับจดเรื่องประจำวัน ตั้งเตือนจากปฏิทิน และอ่าน PDF หรือ TXT พร้อมสรุป ไฮไลต์ และแผนผัง","offers":{"@type":"Offer","price":"0","priceCurrency":"THB"}}</script>
 </head>
@@ -46,30 +46,18 @@
       <div class="top-actions"><label class="language-picker"><span>ภาษา</span><select id="languageSelect" aria-label="เลือกภาษา"><option value="th">ไทย</option><option value="en">English</option></select></label><label class="theme-picker"><span>ธีม</span><select id="themeSelect" aria-label="เลือกธีม"><option value="cream">ครีมทอง</option><option value="white">ขาวสะอาด</option><option value="dark">มืดน้ำเงิน</option></select></label><button class="quiet-button" id="themeButton">ดูตัวอย่าง</button><button class="outline-button" id="exportButton">↧ ส่งออก</button></div>
     </header>
     <div class="editor-scroll"><div class="editor-layout"><article class="editor-column">
+      <div class="hero"><div><span class="eyebrow">NOTE WORKSPACE</span><h1>จดบันทึกได้ทุกวัน อ่านไฟล์ก็เข้าใจง่ายขึ้น</h1><p>เขียนเรื่องที่อยากจำ ตั้งเตือนตามวัน หรือเพิ่ม PDF กับข้อความเพื่ออ่านสรุปในที่เดียว</p><div class="hero-actions"><button class="hero-smart-shortcut" id="smartShortcut" type="button">＋ เขียนบันทึก</button><a href="#importHeading">＋ เพิ่มไฟล์</a><a href="#summaryHeading">ดูสรุป</a></div></div><div class="hero-steps"><span>01 จดหรือเพิ่มไฟล์</span><span>02 เลือกวันและเตือน</span><span>03 กลับมาอ่านได้</span></div></div>
       <section class="surface daily-hub" aria-labelledby="dailyHubHeading">
-        <div class="section-head daily-hub-head"><div><span class="step daily-step">✎</span><div><h2 id="dailyHubHeading">จดเรื่องของคุณ</h2><p id="dailyHubIntro">จดเรื่องเล็ก ๆ ในแต่ละวันได้เลย ไม่ต้องแนบไฟล์</p></div></div><button class="outline-button smart-shortcut" id="smartShortcut" type="button">＋ จดบันทึกด่วน</button></div>
-        <small class="personalization-hint" id="personalizationHint">ทางลัดจะค่อย ๆ ปรับตามสิ่งที่คุณใช้บ่อย โดยเรียนรู้ในเบราว์เซอร์นี้เท่านั้น</small>
-        <div class="daily-hub-grid">
-          <div class="daily-capture">
-            <label class="daily-label" id="dailyNoteLabel" for="dailyNoteText">บันทึกด่วนของวันนี้</label>
-            <textarea id="dailyNoteText" rows="4" maxlength="12000" placeholder="พิมพ์สิ่งที่อยากจำ แล้วกดบันทึก หรือกลับมาทำต่อทีหลังได้..."></textarea>
-            <div class="daily-capture-actions"><span id="dailyNoteStatus" role="status">บันทึกฉบับร่างในเบราว์เซอร์อัตโนมัติ</span><button class="primary-button" id="saveDailyNote" type="button">บันทึกไว้ในโน้ตของฉัน</button></div>
-          </div>
-          <div class="daily-calendar">
-            <div class="calendar-heading"><button class="icon-button" id="calendarPrev" type="button" aria-label="เดือนก่อนหน้า">‹</button><strong id="calendarMonthLabel"></strong><button class="icon-button" id="calendarNext" type="button" aria-label="เดือนถัดไป">›</button></div>
-            <div class="calendar-weekdays" id="calendarWeekdays"></div>
-            <div class="calendar-days" id="calendarDays" role="grid" aria-label="ปฏิทิน"></div>
-            <p class="calendar-selected-date" id="selectedDateLabel"></p>
-            <label class="daily-label" id="reminderLabel" for="reminderText">เตือนเรื่องอะไร</label>
-            <input id="reminderText" class="reminder-title-input" maxlength="180" placeholder="เช่น โทรหาคุณแม่">
-            <div class="reminder-create-row"><label class="reminder-time-label"><span id="reminderTimeLabel">เวลา</span><input id="reminderTime" type="time" value="09:00"></label><button class="outline-button" id="addReminder" type="button">＋ เพิ่มเตือน</button></div>
-            <small class="adaptive-hint" id="adaptiveHint"></small>
-            <div class="reminder-list" id="reminderList" aria-live="polite"></div>
-            <div class="notification-row"><button class="quiet-button" id="notificationButton" type="button">เปิดการแจ้งเตือน</button><small id="notificationStatus">เตือนให้เมื่อเปิดเว็บนี้อยู่</small></div>
-          </div>
+        <div class="section-head daily-hub-head"><div><span class="step daily-step">✎</span><div><h2 id="dailyHubHeading">จดบันทึกของวันนี้</h2><p id="dailyHubIntro">พื้นที่เขียนของคุณ บันทึกฉบับร่างให้อัตโนมัติ</p></div></div><small class="personalization-hint" id="personalizationHint">บันทึกอยู่ในเบราว์เซอร์นี้</small></div>
+        <div class="daily-hub-grid"><div class="daily-capture">
+          <label class="daily-label" id="dailyNoteLabel" for="dailyNoteText">เขียนบันทึก</label>
+          <textarea id="dailyNoteText" rows="8" maxlength="12000" placeholder="เริ่มเขียนได้เลย วันนี้มีเรื่องอะไรที่อยากจำบ้าง..."></textarea>
+          <div class="daily-note-toolbar"><div class="daily-date-controls"><button class="outline-button daily-date-button" id="dailyDateButton" type="button" aria-expanded="false" aria-controls="calendarPopover"><span aria-hidden="true">▦</span><span id="dailyDateLabel">วันนี้</span></button><label class="daily-time-label"><span id="dailyNoteTimeLabel">เวลา</span><input id="dailyNoteTime" type="time" value="09:00"></label></div><div class="daily-save-controls"><span id="dailyNoteStatus" role="status">บันทึกฉบับร่างให้อัตโนมัติ</span><button class="primary-button" id="saveDailyNote" type="button">บันทึกโน้ต</button></div></div>
+          <div class="calendar-popover" id="calendarPopover" aria-hidden="true" inert><div class="calendar-popover-inner"><div class="calendar-popover-top"><strong id="calendarPickerTitle">เลือกวันที่</strong><button class="quiet-button" id="calendarPopoverClose" type="button">เสร็จ</button></div>
+            <div class="daily-calendar"><div class="calendar-heading"><button class="icon-button" id="calendarPrev" type="button" aria-label="เดือนก่อนหน้า">‹</button><strong id="calendarMonthLabel"></strong><button class="icon-button" id="calendarNext" type="button" aria-label="เดือนถัดไป">›</button></div><div class="calendar-weekdays" id="calendarWeekdays"></div><div class="calendar-days" id="calendarDays" role="grid" aria-label="ปฏิทิน"></div><p class="calendar-selected-date" id="selectedDateLabel"></p><label class="daily-label" id="reminderLabel" for="reminderText">เตือนเรื่องอะไร</label><input id="reminderText" class="reminder-title-input" maxlength="180" placeholder="เช่น โทรหาคุณแม่"><div class="reminder-create-row"><label class="reminder-time-label"><span id="reminderTimeLabel">เวลาเตือน</span><input id="reminderTime" type="time" value="09:00"></label><button class="outline-button" id="addReminder" type="button">＋ เพิ่มเตือน</button></div><small class="adaptive-hint" id="adaptiveHint"></small><div class="reminder-list" id="reminderList" aria-live="polite"></div><div class="notification-row"><button class="quiet-button" id="notificationButton" type="button">เปิดการแจ้งเตือน</button><small id="notificationStatus">เตือนให้เมื่อเปิดเว็บนี้อยู่</small></div></div>
+          </div></div>
         </div>
       </section>
-      <div class="hero"><div><span class="eyebrow">NOTE WORKSPACE</span><h1>วางไฟล์ แล้วเข้าใจเร็วขึ้น</h1><p>อ่านภาษาไทย สรุป ไฮไลต์ และวางแผนผังให้ในหน้าเดียว · ไม่ต้องมี API key</p><div class="hero-actions"><a href="#importHeading">＋ เพิ่มไฟล์</a><a href="#summaryHeading">ดูสรุป</a><a href="#whiteboardHeading">เขียนไวท์บอร์ด</a></div></div><div class="hero-steps"><span>01 อ่านไฟล์</span><span>02 ได้สรุป</span><span>03 จำได้ง่าย</span></div></div>
       <div class="note-heading"><div class="note-meta">โน้ตปัจจุบัน · <span id="dateLabel"></span></div><input id="titleInput" class="title-input" type="text" placeholder="ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ" aria-label="ชื่อโน้ต" maxlength="160"></div>
       <div id="localFileNotice" class="local-file-notice" hidden>การอ่าน PDF และการบันทึกย้อนหลังทำงานได้ดีที่สุดบนเว็บออนไลน์ หรือเปิดด้วย <strong>start.cmd</strong> ในเครื่อง</div>
       <section class="surface import-section" aria-labelledby="importHeading">
@@ -112,5 +100,5 @@
 <div class="modal-backdrop" id="exportModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle"><div class="modal-head"><h2 id="exportTitle">ส่งออกโน้ต</h2><button class="icon-button modal-close" data-close="exportModal" aria-label="ปิด">×</button></div><p>เลือกไฟล์ที่ต้องการ</p><div class="modal-options"><button data-export="summary-md"><strong>สรุป Markdown (.md)</strong><small>อ่านง่าย แก้ไขต่อได้</small></button><button data-export="summary"><strong>สรุปข้อความ (.txt)</strong><small>ใช้ได้กับทุกโปรแกรม</small></button><button data-export="print-summary"><strong>สรุป PDF</strong><small>เปิดหน้าพิมพ์แล้วเลือกบันทึกเป็น PDF</small></button><button data-export="markdown"><strong>โน้ตและรูป (.zip)</strong><small>ไฟล์ Markdown พร้อมรูปประกอบ</small></button><button data-export="html"><strong>โน้ตหน้าเว็บ (.html)</strong><small>เปิดอ่านออฟไลน์ได้</small></button><button data-export="backup"><strong>สำรองข้อมูล (.json)</strong><small>ใช้กู้คืนโน้ตและรูป</small></button><label class="import-option"><strong>นำเข้าไฟล์สำรอง (.json)</strong><small>กู้คืนเป็นโน้ตใหม่</small><input id="backupInput" type="file" accept=".json,application/json" hidden></label><button data-export="print"><strong>พิมพ์โน้ต / PDF</strong><small>ต้นฉบับและสรุปในหน้าเดียว</small></button></div></section></div>
 <div class="modal-backdrop" id="themeModal" hidden><section class="modal theme-modal" role="dialog" aria-modal="true" aria-labelledby="themeTitle"><div class="modal-head"><h2 id="themeTitle">เลือกบรรยากาศของโน้ต</h2><button class="icon-button modal-close" data-close="themeModal" aria-label="ปิด">×</button></div><p>ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน</p><div class="theme-options"><button data-theme-choice="cream"><span class="theme-swatch gold-swatch"></span><span><strong>ครีมทอง</strong><small>อบอุ่น เหมือนสมุดจดส่วนตัว</small></span></button><button data-theme-choice="white"><span class="theme-swatch white-swatch"></span><span><strong>ขาวสะอาด</strong><small>เรียบ โล่ง อ่านง่าย</small></span></button><button data-theme-choice="dark"><span class="theme-swatch dark-swatch"></span><span><strong>มืดน้ำเงิน</strong><small>สบายตาเมื่ออ่านตอนกลางคืน</small></span></button></div></section></div>
 <div id="printContent" class="print-content" aria-hidden="true"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261212-3" defer></script>
+<script src="app.js?v=20261212-5" defer></script>
 </body></html>

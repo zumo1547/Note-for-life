@@ -230,6 +230,41 @@ body[data-theme="cream"] .calendar-day.selected { background:#b77b2c; } body[dat
 @media(max-width:850px) { .daily-hub-grid { grid-template-columns:1fr; } }
 @media(max-width:500px) { .daily-hub-head { align-items:flex-start; } .daily-hub-head>div { align-items:flex-start; } .daily-hub-head .smart-shortcut { width:100%; } .personalization-hint { margin-left:0; } .daily-capture,.daily-calendar { padding:12px; } .calendar-weekdays,.calendar-days { gap:2px; } .calendar-day { border-radius:7px; font-size:10px; } .daily-capture-actions { align-items:stretch; } .daily-capture-actions .primary-button { width:100%; } .reminder-create-row { align-items:end; } .reminder-item { grid-template-columns:25px 42px minmax(0,1fr) 25px; } .reminder-item small { display:none; } }
 
+/* Make the everyday writing area the main event, with a calendar that opens on demand. */
+.hero { margin-bottom:18px; }
+.hero h1 { max-width:650px; }
+.hero p { max-width:620px; line-height:1.75; }
+.hero-smart-shortcut { border:1px solid #ffffff50; border-radius:999px; background:#ffffff16; color:#fff; padding:7px 12px; font:inherit; font-size:12px; cursor:pointer; }
+.hero-smart-shortcut:hover { background:#ffffff2c; }
+.daily-hub { padding:22px; }
+.daily-hub-head { margin-bottom:14px; }
+.daily-hub-head .personalization-hint { flex:0 1 auto; margin:0; text-align:right; }
+.daily-hub-grid { display:block; }
+.daily-capture { padding:0; border:0; background:transparent; }
+.daily-label { margin-bottom:9px; }
+.daily-capture textarea { display:block; width:100%; min-height:clamp(220px,34vh,390px); box-sizing:border-box; padding:20px; border-radius:14px; border:1px solid #dfe5f0; background:#fff; box-shadow:inset 0 1px 2px #1b2a4208; font-size:15px; line-height:1.9; }
+.daily-capture textarea::placeholder { color:#9aa6b7; }
+.daily-note-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:12px; }
+.daily-date-controls,.daily-save-controls { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.daily-date-button { display:inline-flex; align-items:center; gap:8px; min-height:39px; font-size:12px; }
+.daily-date-button>span:first-child { color:#6777d8; font-size:15px; }
+.daily-time-label { display:flex; align-items:center; gap:8px; color:#7886a0; font-size:11px; }
+.daily-time-label input { width:116px; box-sizing:border-box; border:1px solid #dfe5f0; border-radius:9px; background:#fff; color:#263650; font:inherit; font-size:12px; padding:9px; }
+.daily-save-controls>span { color:#7886a0; font-size:11px; }
+.calendar-popover { max-height:0; margin-top:0; overflow:hidden; opacity:0; transform:translateY(-5px); pointer-events:none; scroll-margin-top:86px; transition:max-height .38s cubic-bezier(.2,.75,.25,1), margin .25s ease, opacity .2s ease, transform .25s ease; }
+.calendar-popover.is-open { max-height:1100px; margin-top:14px; opacity:1; transform:translateY(0); pointer-events:auto; }
+.calendar-popover-inner { padding:16px; border:1px solid #e2e7f2; border-radius:13px; background:#fbfcff; }
+.calendar-popover-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:#293852; font-size:12px; }
+.daily-calendar { max-width:520px; margin:0 auto; padding:0; border:0; background:transparent; }
+body[data-theme="dark"] .daily-capture textarea,body[data-theme="dark"] .daily-time-label input { background:#152136; border-color:#435570; color:#e5edf9; color-scheme:dark; }
+body[data-theme="dark"] .calendar-popover-inner { background:#182438; border-color:#3a4a64; }
+body[data-theme="dark"] .calendar-popover-top { color:#e5edf9; }
+body[data-theme="cream"] .daily-capture textarea,body[data-theme="cream"] .daily-time-label input { background:#fffefa; border-color:#eadfcf; color:#392f25; }
+body[data-theme="cream"] .calendar-popover-inner { background:#fffaf1; border-color:#eadfcf; }
+body[data-theme="cream"] .calendar-popover-top { color:#392f25; }
+@media(max-width:850px) { .daily-capture textarea { min-height:250px; } }
+@media(max-width:500px) { .daily-hub { padding:15px; } .daily-hub-head .personalization-hint { width:100%; text-align:left; } .daily-capture textarea { min-height:260px; padding:15px; font-size:16px; } .daily-note-toolbar,.daily-date-controls,.daily-save-controls { width:100%; } .daily-date-controls { justify-content:space-between; } .daily-save-controls { justify-content:space-between; } .daily-save-controls .primary-button { flex:1; } .daily-time-label { flex:1; justify-content:flex-end; } .calendar-popover-inner { padding:10px; } .hero-smart-shortcut { padding:7px 10px; } }
+
 /* One calm type scale across the whole notebook. */
 body { font-size:14px; font-weight:400; letter-spacing:.005em; }
 h1, h2, h3, h4, strong, .title-input, .brand strong, .note-item strong, .section-label { font-weight:600; }
