@@ -23,7 +23,7 @@
   <meta name="theme-color" content="#f4f6f9">
   <title>Note-for-life — อ่านไฟล์ สรุป และจดให้เข้าใจง่าย</title>
   <link rel="stylesheet" href="styles.css?v=20261211-2">
-  <link rel="stylesheet" href="typography.css?v=20261212-5">
+  <link rel="stylesheet" href="typography.css?v=20261212-6">
   <link rel="icon" type="image/png" href="./assets/note-gold.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Note-for-life","url":"https://zumo1547.github.io/Note-for-life/","applicationCategory":"EducationApplication","operatingSystem":"Web browser","inLanguage":"th","description":"สมุดโน้ตสำหรับจดเรื่องประจำวัน ตั้งเตือนจากปฏิทิน และอ่าน PDF หรือ TXT พร้อมสรุป ไฮไลต์ และแผนผัง","offers":{"@type":"Offer","price":"0","priceCurrency":"THB"}}</script>
 </head>
@@ -47,7 +47,16 @@
     </header>
     <div class="editor-scroll"><div class="editor-layout"><article class="editor-column">
       <div class="hero"><div><span class="eyebrow">NOTE WORKSPACE</span><h1>จดบันทึกได้ทุกวัน อ่านไฟล์ก็เข้าใจง่ายขึ้น</h1><p>เขียนเรื่องที่อยากจำ ตั้งเตือนตามวัน หรือเพิ่ม PDF กับข้อความเพื่ออ่านสรุปในที่เดียว</p><div class="hero-actions"><button class="hero-smart-shortcut" id="smartShortcut" type="button">＋ เขียนบันทึก</button><a href="#importHeading">＋ เพิ่มไฟล์</a><a href="#summaryHeading">ดูสรุป</a></div></div><div class="hero-steps"><span>01 จดหรือเพิ่มไฟล์</span><span>02 เลือกวันและเตือน</span><span>03 กลับมาอ่านได้</span></div></div>
-      <section class="surface daily-hub" aria-labelledby="dailyHubHeading">
+      <nav class="workspace-tabs" id="workspaceTabs" aria-label="เครื่องมือในโน้ต">
+        <a class="workspace-tab active" href="#dailyHub" data-workspace-target="dailyHub" aria-current="location">จดบันทึก</a>
+        <a class="workspace-tab" href="#importSection" data-workspace-target="importSection">ไฟล์</a>
+        <a class="workspace-tab" href="#summarySection" data-workspace-target="summarySection">สรุป</a>
+        <a class="workspace-tab" href="#sourceSection" data-workspace-target="sourceSection">ต้นฉบับ</a>
+        <a class="workspace-tab" href="#insightSection" data-workspace-target="insightSection" id="tabMindmap">แผนผัง</a>
+        <a class="workspace-tab" href="#imagesSection" data-workspace-target="imagesSection">รูปภาพ</a>
+        <a class="workspace-tab" href="#whiteboardSection" data-workspace-target="whiteboardSection">ไวท์บอร์ด</a>
+      </nav>
+      <section class="surface daily-hub" id="dailyHub" aria-labelledby="dailyHubHeading">
         <div class="section-head daily-hub-head"><div><span class="step daily-step">✎</span><div><h2 id="dailyHubHeading">จดบันทึกของวันนี้</h2><p id="dailyHubIntro">พื้นที่เขียนของคุณ บันทึกฉบับร่างให้อัตโนมัติ</p></div></div><small class="personalization-hint" id="personalizationHint">บันทึกอยู่ในเบราว์เซอร์นี้</small></div>
         <div class="daily-hub-grid"><div class="daily-capture">
           <label class="daily-label" id="dailyNoteLabel" for="dailyNoteText">เขียนบันทึก</label>
@@ -60,7 +69,7 @@
       </section>
       <div class="note-heading"><div class="note-meta">โน้ตปัจจุบัน · <span id="dateLabel"></span></div><input id="titleInput" class="title-input" type="text" placeholder="ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ" aria-label="ชื่อโน้ต" maxlength="160"></div>
       <div id="localFileNotice" class="local-file-notice" hidden>การอ่าน PDF และการบันทึกย้อนหลังทำงานได้ดีที่สุดบนเว็บออนไลน์ หรือเปิดด้วย <strong>start.cmd</strong> ในเครื่อง</div>
-      <section class="surface import-section" aria-labelledby="importHeading">
+      <section class="surface import-section" id="importSection" aria-labelledby="importHeading">
         <div class="section-head"><div><span class="step">1</span><div><h2 id="importHeading">วาง PDF หรือโน้ต</h2><p>เว็บจะเพิ่มข้อความและทำสรุปให้ทันที</p></div></div></div>
         <label class="file-drop" id="fileDrop"><span class="file-drop-icon">↥</span><strong>วางไฟล์ที่นี่ หรือคลิกเพื่อเลือก</strong><small>TXT · MD · PDF · รูปภาพ | สูงสุด 25 MB ต่อไฟล์</small><input id="dropFileInput" type="file" accept=".txt,.md,.pdf,image/*,text/plain,text/markdown,application/pdf" multiple hidden></label>
         <p id="uploadStatus" class="upload-status" role="status" aria-live="polite">เลือกไฟล์แล้วรอสักครู่ สรุปจะปรากฏด้านล่าง</p>
@@ -78,27 +87,27 @@
         <div class="summary-card">
           <div class="summary-head"><strong>ใจความสำคัญ</strong><span id="summaryMethod">รอไฟล์หรือข้อความ</span></div>
           <textarea id="summaryInput" aria-label="แก้ไขสรุป" placeholder="วาง PDF ด้านบน แล้วสรุปจะปรากฏที่นี่"></textarea>
-          <div class="summary-actions"><button class="outline-button" id="copySummary">คัดลอก</button><button class="primary-button" id="downloadSummary">ดาวน์โหลดสรุป</button></div>
+          <div class="summary-actions"><button class="outline-button" id="copySummary">คัดลอก</button><button class="outline-button" id="summaryToBoard" type="button">เขียนสรุปบนไวท์บอร์ด</button><button class="primary-button" id="downloadSummary">ดาวน์โหลดสรุป</button></div>
         </div>
         <div class="local-ai-box"><button class="outline-button" id="localAiButton">✨ สรุปด้วย AI ในเครื่อง</button><span id="localAiStatus" role="status">กดสรุปได้เลย ระบบจะเลือก AI ที่พร้อมให้เอง · ไม่ต้องตั้งค่า</span></div>
       </section>
       <section class="surface insight-section" id="insightSection" aria-labelledby="insightHeading" hidden>
         <div class="section-head"><div><span class="step insight-step">✦</span><div><h2 id="insightHeading">อ่านให้จำง่าย</h2><p>ระบบแยกประเด็นสำคัญและจัดความสัมพันธ์จากข้อความ</p></div></div><button class="outline-button" id="refreshInsights">จัดใหม่</button></div>
         <div id="highlightGrid" class="highlight-grid" aria-live="polite"></div>
-        <div class="mindmap-wrap"><div class="mindmap-title"><div><strong>แผนผังความคิด</strong><span>สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้</span></div><div class="mindmap-tools"><select id="mindmapShape" aria-label="รูปทรงก้อนใหม่"><option value="card">การ์ด</option><option value="cloud">ก้อนเมฆ</option><option value="diamond">เพชร</option><option value="pill">วงรี</option></select><button class="outline-button" id="mindmapAdd" type="button">＋ เพิ่มก้อน</button><button class="outline-button" id="mindmapReset" type="button">จัดใหม่</button><button class="outline-button" id="mindmapFullscreen" type="button">เต็มจอ</button></div></div><div id="mindmap" class="mindmap" role="application" aria-label="พื้นที่แก้ไขแผนผังความคิด"></div></div>
+        <div class="mindmap-wrap"><div class="mindmap-title"><div><strong>แผนผังความคิด</strong><span>สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้</span></div><div class="mindmap-tools"><select id="mindmapShape" aria-label="รูปทรงก้อนใหม่"><option value="card">การ์ด</option><option value="cloud">ก้อนเมฆ</option><option value="diamond">เพชร</option><option value="pill">วงรี</option></select><button class="outline-button" id="mindmapAdd" type="button">＋ เพิ่มก้อน</button><button class="outline-button" id="mindmapToNote" type="button">ใส่หัวข้อในโน้ต</button><button class="outline-button" id="mindmapToBoard" type="button">เขียนลงไวท์บอร์ด</button><button class="outline-button" id="mindmapReset" type="button">จัดใหม่</button><button class="outline-button" id="mindmapFullscreen" type="button">เต็มจอ</button></div></div><div id="mindmap" class="mindmap" role="application" aria-label="พื้นที่แก้ไขแผนผังความคิด"></div></div>
       </section>
-      <section class="surface source-section" aria-labelledby="sourceHeading">
+      <section class="surface source-section" id="sourceSection" aria-labelledby="sourceHeading">
         <div class="section-head"><div><span class="step">▤</span><div><h2 id="sourceHeading">ข้อความต้นฉบับ</h2><p>แก้ไขข้อความได้ แล้วกดสรุปใหม่</p></div></div><span id="wordCount" class="count">0 ตัวอักษร</span></div>
         <textarea id="bodyInput" spellcheck="true" placeholder="พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน..." aria-label="เนื้อหาโน้ต"></textarea>
         <div class="editor-foot">ต้นฉบับเก็บไว้ครบ · บันทึกอัตโนมัติ</div>
       </section>
-      <section class="surface images-section"><div class="section-head"><div><span class="step image-step">▧</span><div><h2>รูปประกอบ</h2><p>รูปจากคลิปบอร์ดหรือไฟล์ของคุณ</p></div></div><span id="imageCount" class="count">0 รูป</span></div><div class="dropzone" id="dropzone">ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V</div><div class="image-grid" id="imageGrid"></div></section>
-      <section class="surface whiteboard-section" id="whiteboardSection" aria-labelledby="whiteboardHeading"><div class="section-head"><div><span class="step board-step">✎</span><div><h2 id="whiteboardHeading">ไวท์บอร์ดของฉัน</h2><p>ใช้ Apple Pencil หรือเมาส์วาดได้ ฝ่ามือจะไม่ถูกนับเป็นเส้น</p></div></div><div class="board-actions"><label class="color-picker">สี <input id="boardColor" type="color" value="#5267df" aria-label="สีปากกา"></label><button class="outline-button board-tool active" id="penTool" type="button">ปากกา</button><button class="outline-button board-tool" id="eraserTool" type="button">ยางลบ</button><button class="outline-button" id="clearBoard">ล้างกระดาน</button><button class="outline-button board-fullscreen" id="boardFullscreen">เต็มจอ</button><button class="outline-button board-close" id="boardClose" hidden>กลับไปที่โน้ต</button></div></div><div class="board-wrap"><canvas id="whiteboard" aria-label="พื้นที่ไวท์บอร์ด"></canvas></div><div class="editor-foot">บันทึกอัตโนมัติ · iPad แนวนอนจะเปิดพื้นที่เขียนเต็มจอ</div></section>
+      <section class="surface images-section" id="imagesSection"><div class="section-head"><div><span class="step image-step">▧</span><div><h2>รูปประกอบ</h2><p>รูปจากคลิปบอร์ดหรือไฟล์ของคุณ</p></div></div><span id="imageCount" class="count">0 รูป</span></div><div class="dropzone" id="dropzone">ลากรูปมาวาง หรือคลิกช่องเนื้อหาแล้วกด Ctrl+V</div><div class="image-grid" id="imageGrid"></div></section>
+      <section class="surface whiteboard-section" id="whiteboardSection" aria-labelledby="whiteboardHeading"><div class="section-head"><div><span class="step board-step">✎</span><div><h2 id="whiteboardHeading">ไวท์บอร์ดของฉัน</h2><p>ใช้ Apple Pencil หรือเมาส์วาดได้ ฝ่ามือจะไม่ถูกนับเป็นเส้น</p></div></div><div class="board-actions"><label class="color-picker">สี <input id="boardColor" type="color" value="#5267df" aria-label="สีปากกา"></label><button class="outline-button board-tool active" id="penTool" type="button">ปากกา</button><button class="outline-button board-tool" id="eraserTool" type="button">ยางลบ</button><button class="outline-button" id="clearBoard">ล้างกระดาน</button><button class="outline-button" id="embedWhiteboard" type="button">เพิ่มไวท์บอร์ดในโน้ต</button><button class="outline-button board-fullscreen" id="boardFullscreen">เต็มจอ</button><button class="outline-button board-close" id="boardClose" hidden>กลับไปที่โน้ต</button></div></div><div class="board-wrap"><canvas id="whiteboard" aria-label="พื้นที่ไวท์บอร์ด"></canvas></div><div class="editor-foot">บันทึกอัตโนมัติ · iPad แนวนอนจะเปิดพื้นที่เขียนเต็มจอ</div></section>
     </article></div></div>
   </main>
 </div>
 <div class="modal-backdrop" id="exportModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle"><div class="modal-head"><h2 id="exportTitle">ส่งออกโน้ต</h2><button class="icon-button modal-close" data-close="exportModal" aria-label="ปิด">×</button></div><p>เลือกไฟล์ที่ต้องการ</p><div class="modal-options"><button data-export="summary-md"><strong>สรุป Markdown (.md)</strong><small>อ่านง่าย แก้ไขต่อได้</small></button><button data-export="summary"><strong>สรุปข้อความ (.txt)</strong><small>ใช้ได้กับทุกโปรแกรม</small></button><button data-export="print-summary"><strong>สรุป PDF</strong><small>เปิดหน้าพิมพ์แล้วเลือกบันทึกเป็น PDF</small></button><button data-export="markdown"><strong>โน้ตและรูป (.zip)</strong><small>ไฟล์ Markdown พร้อมรูปประกอบ</small></button><button data-export="html"><strong>โน้ตหน้าเว็บ (.html)</strong><small>เปิดอ่านออฟไลน์ได้</small></button><button data-export="backup"><strong>สำรองข้อมูล (.json)</strong><small>ใช้กู้คืนโน้ตและรูป</small></button><label class="import-option"><strong>นำเข้าไฟล์สำรอง (.json)</strong><small>กู้คืนเป็นโน้ตใหม่</small><input id="backupInput" type="file" accept=".json,application/json" hidden></label><button data-export="print"><strong>พิมพ์โน้ต / PDF</strong><small>ต้นฉบับและสรุปในหน้าเดียว</small></button></div></section></div>
 <div class="modal-backdrop" id="themeModal" hidden><section class="modal theme-modal" role="dialog" aria-modal="true" aria-labelledby="themeTitle"><div class="modal-head"><h2 id="themeTitle">เลือกบรรยากาศของโน้ต</h2><button class="icon-button modal-close" data-close="themeModal" aria-label="ปิด">×</button></div><p>ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน</p><div class="theme-options"><button data-theme-choice="cream"><span class="theme-swatch gold-swatch"></span><span><strong>ครีมทอง</strong><small>อบอุ่น เหมือนสมุดจดส่วนตัว</small></span></button><button data-theme-choice="white"><span class="theme-swatch white-swatch"></span><span><strong>ขาวสะอาด</strong><small>เรียบ โล่ง อ่านง่าย</small></span></button><button data-theme-choice="dark"><span class="theme-swatch dark-swatch"></span><span><strong>มืดน้ำเงิน</strong><small>สบายตาเมื่ออ่านตอนกลางคืน</small></span></button></div></section></div>
 <div id="printContent" class="print-content" aria-hidden="true"></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261212-5" defer></script>
+<script src="app.js?v=20261212-6" defer></script>
 </body></html>

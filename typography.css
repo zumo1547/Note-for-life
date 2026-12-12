@@ -293,3 +293,62 @@ button, select, input, textarea { font-weight:400; }
   .note-heading { margin-top: 13px; }
   .file-drop { min-height: 94px; }
 }
+
+/* Workspace navigation: keeps the note tools close at hand on touch screens. */
+.workspace-tabs {
+  position: sticky;
+  top: 69px;
+  z-index: 2;
+  display: flex;
+  gap: 7px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 9px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  border: 1px solid #e3e8f0;
+  border-radius: 14px;
+  background: #ffffffed;
+  box-shadow: 0 5px 18px #253b5c0c;
+  backdrop-filter: blur(14px);
+}
+.workspace-tabs::-webkit-scrollbar { display: none; }
+.workspace-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #52617a;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.workspace-tab:hover { background: #f1f3ff; color: #4054c7; }
+.workspace-tab:active { transform: scale(.98); }
+.workspace-tab.active { background: #eef0ff; border-color: #dce1ff; color: #4c5fd2; font-weight: 600; }
+.workspace-tab.is-disabled { opacity: .45; }
+.workspace-tab:focus-visible { outline: 3px solid #7786ff70; outline-offset: 2px; }
+#dailyHub, #importSection, #summarySection, #sourceSection, #insightSection, #imagesSection, #whiteboardSection { scroll-margin-top: 132px; }
+body[data-theme="dark"] .workspace-tabs { background: #17243bed; border-color: #34445e; }
+body[data-theme="dark"] .workspace-tab { color: #bdc9de; }
+body[data-theme="dark"] .workspace-tab:hover, body[data-theme="dark"] .workspace-tab.active { background: #263653; border-color: #465779; color: #dce5ff; }
+body[data-theme="cream"] .workspace-tabs { background: #fffaf1ed; border-color: #eadfcf; }
+body[data-theme="cream"] .workspace-tab { color: #6a5946; }
+body[data-theme="cream"] .workspace-tab:hover, body[data-theme="cream"] .workspace-tab.active { background: #f8eedc; border-color: #ead9bb; color: #916026; }
+@media (max-width: 850px) {
+  .workspace-tabs { top: 69px; margin-bottom: 14px; padding: 7px; gap: 5px; border-radius: 12px; }
+  .workspace-tab { min-height: 42px; padding: 0 13px; }
+}
+@media (max-width: 500px) {
+  .workspace-tabs { top: 69px; width: calc(100% + 2px); margin-left: -1px; }
+  #dailyHub, #importSection, #summarySection, #sourceSection, #insightSection, #imagesSection, #whiteboardSection { scroll-margin-top: 125px; }
+}

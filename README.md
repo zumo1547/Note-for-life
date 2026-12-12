@@ -17,6 +17,8 @@
 - **Keep useful images:** Paste screenshots from the clipboard or attach image files.
 - **Learn visually:** Automatic color cards and a simple mind map turn the summary into a study view.
 - **Sketch beside your notes:** Draw on the touch-friendly whiteboard; the drawing is saved with the note.
+- **Move around with one tap:** The tool bar follows as you scroll and jumps smoothly between daily notes, files, summaries, source text, mind maps, images, and the whiteboard.
+- **Move ideas between tools:** Add mind-map topics to the original note, place a summary or map on the whiteboard, and attach a whiteboard snapshot to the note's image gallery.
 - **Take notes with you:** Export an editable Markdown summary, a text summary, a print-ready PDF, HTML, Markdown with images, or a JSON backup. Import a JSON backup as a new note.
 
 ## Start using it
