@@ -256,6 +256,8 @@ function applyLanguage(language) {
   set('#summaryMethod', en ? 'Waiting for a file or text' : 'รอไฟล์หรือข้อความ'); set('#localAiStatus', en ? 'AI summaries follow this language · no API key' : 'สรุปด้วย AI ตามภาษาที่เลือก · ไม่ต้องใช้ API key');
   set('#themeTitle', en ? 'Choose your note atmosphere' : 'เลือกบรรยากาศของโน้ต'); set('#themeModal > section > p', en ? 'Themes change the background, cards, text, buttons, and writing areas.' : 'ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน');
   try { localStorage.setItem('note-language', lang); } catch {}
+  const currentNote = state.notes?.find(note => note.id === state.activeId);
+  if (currentNote && $('#dateLabel')) $('#dateLabel').textContent = formatDateTime(currentNote.updated || currentNote.created);
   const select = $('#languageSelect'); if (select) select.value = lang;
   if (state.notes?.length) { renderList(); renderInsights(); renderImages(); }
   applyNoteMode(activeNote()); renderDailyHub();
