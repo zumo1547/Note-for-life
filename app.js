@@ -371,26 +371,46 @@ function renderInsights() {
   const saved = Array.isArray(note?.mindmap?.nodes) ? note.mindmap.nodes : points.slice(0, 6).map((point, index) => ({ id: uid(), text: point.replace(/^•\s*/, '').slice(0, 180), type: 'card', x: defaultPos[index].x, y: defaultPos[index].y }));
   if (note && !note.mindmap) { note.mindmap = { nodes: saved }; putNote(note).catch(() => {}); }
   const normalized = saved.map(node => ({ ...node, x: Math.max(20, Math.min(880, Number(node.x) || 0)), y: Math.max(20, Math.min(660, Number(node.y) || 0)) }));
-  const lines = normalized.map(node => `<line x1="${center.x}" y1="${center.y}" x2="${node.x + 100}" y2="${node.y + 38}" />`).join('');
   const nodes = normalized.map((node, index) => `<div class="mindmap-node shape-${escapeHtml(node.type || 'card')}" data-map-id="${escapeHtml(node.id)}" data-x="${node.x}" data-y="${node.y}"><span>${index + 1}</span><div class="map-edit" contenteditable="true" spellcheck="true">${escapeHtml(node.text || '')}</div><button class="map-delete" data-map-delete="${escapeHtml(node.id)}" aria-label="ลบหัวข้อนี้">×</button></div>`).join('');
   clearMindmapNodePositions();
-  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" viewBox="0 0 1100 760" aria-hidden="true">${lines}</svg><div class="mindmap-center">${escapeHtml(title.slice(0, 44))}</div>${nodes}</div>`;
+  map.innerHTML = `<div class="mindmap-canvas"><svg class="mindmap-lines" aria-hidden="true"></svg><div class="mindmap-center">${escapeHtml(title.slice(0, 44))}</div>${nodes}</div>`;
   normalized.forEach(node => setMindmapNodePosition(map.querySelector(`[data-map-id="${node.id}"]`), node.x, node.y));
+  requestAnimationFrame(() => updateMindmapLines(map));
   if (!map.dataset.editorBound) setupMindmapEditor(map);
 }
 function mindmapStylesheet() { return [...document.styleSheets].find(sheet => { try { return [...(sheet.cssRules || [])].some(rule => rule.selectorText?.includes('.mindmap-node')); } catch { return false; } }); }
-function setMindmapNodePosition(node, x, y) { if (!node) return; const left = Math.max(20, Math.min(880, Number(x) || 0)), top = Math.max(20, Math.min(660, Number(y) || 0)); node.dataset.x = String(left); node.dataset.y = String(top); const sheet = mindmapStylesheet(); if (!sheet) return; const selector = `.mindmap-node[data-map-id="${String(node.dataset.mapId).replace(/"/g, '\\"')}"]`; try { for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) if (sheet.cssRules[i].selectorText === selector) sheet.deleteRule(i); sheet.insertRule(`${selector}{left:${left / 11}% !important;top:${top / 7.6}% !important;}`, sheet.cssRules.length); } catch { /* CSP may block CSSOM; data-x/y still preserve the layout */ } }
+function setMindmapNodePosition(node, x, y) { if (!node) return; const left = Math.max(20, Math.min(880, Number(x) || 0)), top = Math.max(20, Math.min(660, Number(y) || 0)); node.dataset.x = String(left); node.dataset.y = String(top); node.style.left = `${left / 11}%`; node.style.top = `${top / 7.6}%`; }
 function clearMindmapNodePositions() { const sheet = mindmapStylesheet(); if (!sheet) return; try { for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) if (sheet.cssRules[i].selectorText?.startsWith('.mindmap-node[data-map-id=')) sheet.deleteRule(i); } catch {} }
 function saveMindmap() { const note = activeNote(), map = $('#mindmap'); if (!note || !map) return; note.mindmap = { nodes: [...map.querySelectorAll('[data-map-id]')].map(el => ({ id: el.dataset.mapId, text: el.querySelector('.map-edit')?.textContent.trim() || '', type: [...el.classList].find(item => item.startsWith('shape-'))?.slice(6) || 'card', x: parseFloat(el.dataset.x) || 0, y: parseFloat(el.dataset.y) || 0 })) }; note.updated = Date.now(); putNote(note).then(renderList).catch(console.error); }
 function setupMindmapEditor(map) {
   map.dataset.editorBound = '1'; let drag = null, pan = null;
+  if (typeof ResizeObserver !== 'undefined') { map.lineObserver = new ResizeObserver(() => updateMindmapLines(map)); map.lineObserver.observe(map); }
+  window.addEventListener('resize', () => updateMindmapLines(map), { passive: true });
   map.addEventListener('pointerdown', event => { const node = event.target.closest('[data-map-id]'); if (node && !event.target.closest('.map-edit,.map-delete')) { drag = { node, x: event.clientX, y: event.clientY, left: parseFloat(node.dataset.x) || 0, top: parseFloat(node.dataset.y) || 0 }; node.setPointerCapture(event.pointerId); event.preventDefault(); } else if (!node) { pan = { x: event.clientX, y: event.clientY, left: map.scrollLeft, top: map.scrollTop }; map.setPointerCapture(event.pointerId); event.preventDefault(); } });
   map.addEventListener('pointermove', event => { if (drag) { const canvas = map.querySelector('.mindmap-canvas'), sx = 1100 / Math.max(canvas?.clientWidth || 1, 1), sy = 760 / Math.max(canvas?.clientHeight || 1, 1); setMindmapNodePosition(drag.node, drag.left + (event.clientX - drag.x) * sx, drag.top + (event.clientY - drag.y) * sy); updateMindmapLines(map); event.preventDefault(); } else if (pan) { map.scrollLeft = pan.left - (event.clientX - pan.x); map.scrollTop = pan.top - (event.clientY - pan.y); event.preventDefault(); } });
   const stop = () => { if (drag) saveMindmap(); drag = null; pan = null; map.classList.remove('is-panning'); }; map.addEventListener('pointerup', stop); map.addEventListener('pointercancel', stop); map.addEventListener('lostpointercapture', stop);
-  map.addEventListener('input', event => { if (event.target.closest('.map-edit')) { clearTimeout(map.saveTimer); map.saveTimer = setTimeout(saveMindmap, 350); } });
+  map.addEventListener('input', event => { if (event.target.closest('.map-edit')) { requestAnimationFrame(() => updateMindmapLines(map)); clearTimeout(map.saveTimer); map.saveTimer = setTimeout(saveMindmap, 350); } });
   map.addEventListener('click', event => { const button = event.target.closest('[data-map-delete]'); if (!button) return; button.closest('[data-map-id]')?.remove(); updateMindmapLines(map); saveMindmap(); });
 }
-function updateMindmapLines(map) { const center = { x: 550, y: 350 }; const lines = [...map.querySelectorAll('[data-map-id]')].map(node => `<line x1="${center.x}" y1="${center.y}" x2="${(parseFloat(node.dataset.x) || 0) + 100}" y2="${(parseFloat(node.dataset.y) || 0) + 38}" />`).join(''); const svg = map.querySelector('.mindmap-lines'); if (svg) svg.innerHTML = lines; }
+function updateMindmapLines(map) {
+  const canvas = map?.querySelector('.mindmap-canvas'), svg = map?.querySelector('.mindmap-lines'), centerNode = map?.querySelector('.mindmap-center');
+  if (!canvas || !svg || !centerNode) return;
+  const canvasRect = canvas.getBoundingClientRect(), centerRect = centerNode.getBoundingClientRect();
+  const width = Math.max(1, canvas.clientWidth), height = Math.max(1, canvas.clientHeight);
+  const start = { x: centerRect.left + centerRect.width / 2 - canvasRect.left, y: centerRect.top + centerRect.height / 2 - canvasRect.top };
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('width', String(width)); svg.setAttribute('height', String(height));
+  svg.innerHTML = [...map.querySelectorAll('[data-map-id]')].map(node => {
+    const rect = node.getBoundingClientRect();
+    const target = { x: rect.left + rect.width / 2 - canvasRect.left, y: rect.top + rect.height / 2 - canvasRect.top };
+    const dx = target.x - start.x, dy = target.y - start.y;
+    if (!dx && !dy) return '';
+    const scale = Math.min((rect.width / 2) / Math.max(Math.abs(dx), 0.001), (rect.height / 2) / Math.max(Math.abs(dy), 0.001));
+    const endX = target.x - dx * scale, endY = target.y - dy * scale;
+    return `<line x1="${start.x}" y1="${start.y}" x2="${endX}" y2="${endY}" />`;
+  }).join('');
+}
 function centerMindmapView(map) { if (!map) return; requestAnimationFrame(() => map.scrollTo({ left: Math.max(0, (map.scrollWidth - map.clientWidth) / 2), top: Math.max(0, (map.scrollHeight - map.clientHeight) / 2), behavior: 'auto' })); }
 async function toggleMindmapFullscreen() { const wrap = $('.mindmap-wrap'), button = $('#mindmapFullscreen'); if (!wrap) return; try { if (document.fullscreenElement === wrap) await document.exitFullscreen(); else if (wrap.requestFullscreen) await wrap.requestFullscreen(); else wrap.classList.toggle('mindmap-fullscreen'); } catch { wrap.classList.toggle('mindmap-fullscreen'); } const active = document.fullscreenElement === wrap || wrap.classList.contains('mindmap-fullscreen'); if (button) button.textContent = active ? (currentLanguage() === 'en' ? 'Exit full screen' : 'ออกจากเต็มจอ') : (currentLanguage() === 'en' ? 'Full screen' : 'เต็มจอ'); centerMindmapView($('#mindmap')); }
 function boardContext() {

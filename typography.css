@@ -153,8 +153,10 @@ body.board-landscape { overflow:hidden; overscroll-behavior:none; } body.board-l
 .mindmap-wrap { margin-top:18px; border:1px solid #e5e7f2; border-radius:15px; background:#fff; padding:15px; }.mindmap-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; color:#293855; font-size:13px; }.mindmap-title span { color:#8792a7; font-size:11px; }
 .mindmap-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
 .mindmap-tools select { min-height:34px; padding:7px 24px 7px 9px; border:1px solid #d8dfef; border-radius:9px; background:#fff; color:#42516b; font:inherit; font-size:11px; }
-.mindmap-wrap:fullscreen,.mindmap-wrap.mindmap-fullscreen { width:100vw; height:100vh; box-sizing:border-box; margin:0; padding:22px; border:0; border-radius:0; background:#fff; display:flex; flex-direction:column; }
+.mindmap-wrap:fullscreen,.mindmap-wrap.mindmap-fullscreen { width:100vw; height:100vh; height:100dvh; box-sizing:border-box; margin:0; padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); border:0; border-radius:0; background:#fff; display:flex; flex-direction:column; }
 .mindmap-wrap.mindmap-fullscreen { position:fixed; inset:0; z-index:1000; }
+body[data-theme="dark"] .mindmap-wrap:fullscreen,body[data-theme="dark"] .mindmap-wrap.mindmap-fullscreen { background:#182235; color:#e6edf8; }
+body[data-theme="cream"] .mindmap-wrap:fullscreen,body[data-theme="cream"] .mindmap-wrap.mindmap-fullscreen { background:#fffdf8; color:#30291f; }
 .mindmap-wrap:fullscreen .mindmap,.mindmap-wrap.mindmap-fullscreen .mindmap { flex:1; min-height:0; }
 body:has(.mindmap-wrap:fullscreen),body.mindmap-fullscreen-open { overflow:hidden; }
 .mindmap { height:clamp(420px,48vw,560px); min-height:420px; position:relative; margin-top:10px; overflow:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; background-image:radial-gradient(#dce1f2 1px,transparent 1px); background-size:18px 18px; border-radius:12px; cursor:grab; touch-action:none; }
