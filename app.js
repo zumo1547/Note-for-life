@@ -8,6 +8,7 @@ const APP_STATE_ID = '__note_for_life_local_preferences__';
 function uid() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 function currentLanguage() { try { return localStorage.getItem('note-language') === 'en' ? 'en' : 'th'; } catch { return 'th'; } }
 function formatDate(value) { return new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)); }
+function formatDateTime(value) { const date = new Date(value); return `${formatDate(date)} · ${new Intl.DateTimeFormat(currentLanguage() === 'en' ? 'en-US' : 'th-TH', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)}`; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function dateKey(date = new Date()) { const year = date.getFullYear(), month = String(date.getMonth() + 1).padStart(2, '0'), day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
 function dateFromKey(key) { const [year, month, day] = String(key).split('-').map(Number); return new Date(year, month - 1, day, 12); }
@@ -208,12 +209,13 @@ function applyLanguage(language) {
   set('.brand strong', t.brand); set('.brand small', t.tagline); set('.search-wrap input', '');
   const search = $('.search-wrap input'); if (search) { search.placeholder = t.search; search.setAttribute('aria-label', t.search); }
   set('#newNote', t.newNote); const sectionLabel = document.querySelector('.section-label'); if (sectionLabel?.firstChild) sectionLabel.firstChild.nodeValue = `${t.notes} `; set('#deleteButton', t.delete); set('.sidebar-bottom', `● ${t.saved}`);
-  set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export); const noteMeta = document.querySelector('.note-meta'); if (noteMeta?.firstChild) noteMeta.firstChild.nodeValue = `${lang === 'en' ? 'Current note' : 'โน้ตปัจจุบัน'} · `;
+  set('.language-picker span', lang === 'en' ? 'Language' : 'ภาษา'); set('.theme-picker span', t.theme); set('#themeButton', t.preview); set('#exportButton', t.export); const noteMeta = document.querySelector('.note-meta'); if (noteMeta?.firstChild) noteMeta.firstChild.nodeValue = `${lang === 'en' ? 'Last edited' : 'แก้ไขล่าสุด'} · `;
   const themeNames = lang === 'en' ? ['Warm cream', 'Clean white', 'Midnight blue'] : ['ครีมทอง', 'ขาวสะอาด', 'มืดน้ำเงิน'];
   document.querySelectorAll('#themeSelect option').forEach((option, index) => { option.textContent = themeNames[index] || option.textContent; });
   const modalNames = lang === 'en' ? [['Warm cream', 'A warm notebook feel'], ['Clean white', 'Simple and spacious'], ['Midnight blue', 'Easy on the eyes at night']] : [['ครีมทอง', 'อบอุ่น เหมือนสมุดจดส่วนตัว'], ['ขาวสะอาด', 'เรียบ โล่ง อ่านง่าย'], ['มืดน้ำเงิน', 'สบายตาเมื่ออ่านตอนกลางคืน']];
   document.querySelectorAll('[data-theme-choice]').forEach((button, index) => { const strong = button.querySelector('strong'), small = button.querySelector('small'); if (strong) strong.textContent = modalNames[index][0]; if (small) small.textContent = modalNames[index][1]; });
   set('.hero h1', t.hero); set('.hero p', t.heroSub);
+  const en = lang === 'en';
   $('#workspaceTabs')?.setAttribute('aria-label', lang === 'en' ? 'Note tools' : 'เครื่องมือในโน้ต');
   const tabLabels = en ? ['Write', 'Files', 'Summary', 'Source', 'Mind map', 'Images', 'Whiteboard'] : ['จดบันทึก', 'ไฟล์', 'สรุป', 'ต้นฉบับ', 'แผนผัง', 'รูปภาพ', 'ไวท์บอร์ด'];
   document.querySelectorAll('.workspace-tab').forEach((tab, index) => { tab.textContent = tabLabels[index] || tab.textContent; });
@@ -224,7 +226,6 @@ function applyLanguage(language) {
   set('#importHeading', t.import); set('.import-section .section-head p', t.importSub); set('#summaryHeading', t.summary); set('.summary-section .section-head p', t.summarySub); set('#summaryButton', t.summarize);
   set('#sourceHeading', t.source); set('.source-section .section-head p', t.sourceSub); set('.images-section h2', t.images); set('#whiteboardHeading', t.board); set('.mindmap-title strong', lang === 'en' ? 'Mind map' : 'แผนผังความคิด'); set('.mindmap-title span', lang === 'en' ? 'Built from this note · drag nodes to arrange' : 'สร้างจากสรุปของโน้ตนี้ · ลากก้อนเพื่อจัดวางเองได้'); set('#mindmapAdd', lang === 'en' ? '+ Add node' : '＋ เพิ่มก้อน'); set('#mindmapReset', lang === 'en' ? 'Reset layout' : 'จัดใหม่'); set('#mindmapFullscreen', lang === 'en' ? 'Full screen' : 'เต็มจอ');
   set('#penTool', t.pen); set('#eraserTool', t.eraser); set('#clearBoard', t.clear); set('#boardFullscreen', t.fullscreen); set('#boardClose', t.close);
-  const en = lang === 'en';
   set('.hero-actions a:nth-of-type(1)', t.addFile); set('.hero-actions a:nth-of-type(2)', t.seeSummary);
   set('#dailyHubHeading', en ? "Today's note" : 'จดบันทึกของวันนี้');
   set('#dailyHubIntro', en ? 'A quiet space for thoughts, plans, and things to remember.' : 'พื้นที่เขียนเรื่องราว แผนในแต่ละวัน และสิ่งที่อยากจำ');
@@ -321,7 +322,7 @@ async function selectNote(id) {
   $('#summaryInput').hidden = false;
   applyNoteMode(note);
   $('#breadcrumbTitle').textContent = note.title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่');
-  $('#dateLabel').textContent = formatDate(note.created);
+  $('#dateLabel').textContent = formatDateTime(note.updated || note.created);
   $('#summaryMethod').textContent = note.summary ? (currentLanguage() === 'en' ? 'Saved · editable' : 'บันทึกแล้ว · แก้ไขได้') : (currentLanguage() === 'en' ? 'Ready to create' : 'พร้อมสร้าง');
   updateCount();
   renderList();
@@ -389,7 +390,7 @@ async function flushSave() {
   const summary = $('#summaryInput').value;
   if (title === note.title && body === note.body && summary === note.summary) { setSaveStatus('บันทึกแล้ว'); return; }
   const next = { ...note, title, body, summary, updated: Date.now() };
-  try { await putNote(next); Object.assign(note, next); setSaveStatus(currentLanguage() === 'en' ? 'Saved' : 'บันทึกแล้ว'); renderList(); $('#breadcrumbTitle').textContent = title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่'); }
+  try { await putNote(next); Object.assign(note, next); $('#dateLabel').textContent = formatDateTime(next.updated); setSaveStatus(currentLanguage() === 'en' ? 'Saved' : 'บันทึกแล้ว'); renderList(); $('#breadcrumbTitle').textContent = title || (currentLanguage() === 'en' ? 'New note' : 'โน้ตใหม่'); }
   catch (error) { setSaveStatus('บันทึกไม่สำเร็จ'); toast('บันทึกไม่สำเร็จ: พื้นที่จัดเก็บอาจเต็ม'); console.error(error); }
 }
 async function renderImages() {
@@ -955,8 +956,8 @@ async function initDailyHub() {
   try {
     const draft = localStorage.getItem('note-daily-draft') || '';
     const savedDate = localStorage.getItem('note-daily-draft-date'), savedTime = localStorage.getItem('note-daily-draft-time');
-    if (savedDate && /^\d{4}-\d{2}-\d{2}$/.test(savedDate) && dateKey(dateFromKey(savedDate)) === savedDate) { state.selectedCalendarDate = savedDate; const selected = dateFromKey(savedDate); state.calendarMonth = new Date(selected.getFullYear(), selected.getMonth(), 1, 12); }
-    if (savedTime && /^\d{2}:\d{2}$/.test(savedTime)) noteTime.value = savedTime;
+    if (draft && savedDate && /^\d{4}-\d{2}-\d{2}$/.test(savedDate) && dateKey(dateFromKey(savedDate)) === savedDate) { state.selectedCalendarDate = savedDate; const selected = dateFromKey(savedDate); state.calendarMonth = new Date(selected.getFullYear(), selected.getMonth(), 1, 12); }
+    if (draft && savedTime && /^\d{2}:\d{2}$/.test(savedTime)) noteTime.value = savedTime;
     if (draft) { $('#dailyNoteText').value = draft; $('#dailyNoteStatus').textContent = currentLanguage() === 'en' ? 'Draft restored · save it to keep it in your notes' : 'กู้ฉบับร่างแล้ว · กดบันทึกเพื่อเก็บไว้ในโน้ต'; }
   } catch {}
   renderDailyHub();
@@ -980,8 +981,7 @@ function bindEvents() {
     panel.classList.toggle('is-open', open); panel.setAttribute('aria-hidden', String(!open));
     if (open) {
       panel.removeAttribute('inert');
-      const revealPanel = event => { if (event.propertyName !== 'max-height') return; panel.removeEventListener('transitionend', revealPanel); if (panel.classList.contains('is-open')) panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-      panel.addEventListener('transitionend', revealPanel);
+      requestAnimationFrame(() => panel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }));
     } else panel.setAttribute('inert', '');
     $('#dailyDateButton').setAttribute('aria-expanded', String(open));
   });

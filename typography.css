@@ -251,10 +251,11 @@ body[data-theme="cream"] .calendar-day.selected { background:#b77b2c; } body[dat
 .daily-time-label { display:flex; align-items:center; gap:8px; color:#7886a0; font-size:11px; }
 .daily-time-label input { width:116px; box-sizing:border-box; border:1px solid #dfe5f0; border-radius:9px; background:#fff; color:#263650; font:inherit; font-size:12px; padding:9px; }
 .daily-save-controls>span { color:#7886a0; font-size:11px; }
-.calendar-popover { max-height:0; margin-top:0; overflow:hidden; opacity:0; transform:translateY(-5px); pointer-events:none; scroll-margin-top:86px; transition:max-height .38s cubic-bezier(.2,.75,.25,1), margin .25s ease, opacity .2s ease, transform .25s ease; }
+.calendar-popover { max-height:0; margin-top:0; overflow:hidden; opacity:0; transform:translateY(-5px); pointer-events:none; scroll-margin-top:86px; transition:max-height .38s cubic-bezier(.2,.75,.25,1), margin .25s ease, opacity .2s ease, transform .25s ease; will-change:max-height,opacity,transform; }
 .calendar-popover.is-open { max-height:1100px; margin-top:14px; opacity:1; transform:translateY(0); pointer-events:auto; }
 .calendar-popover-inner { padding:16px; border:1px solid #e2e7f2; border-radius:13px; background:#fbfcff; }
 .calendar-popover-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:#293852; font-size:12px; }
+@media (prefers-reduced-motion: reduce) { .calendar-popover { transition:none; transform:none; } }
 .daily-calendar { max-width:520px; margin:0 auto; padding:0; border:0; background:transparent; }
 body[data-theme="dark"] .daily-capture textarea,body[data-theme="dark"] .daily-time-label input { background:#152136; border-color:#435570; color:#e5edf9; color-scheme:dark; }
 body[data-theme="dark"] .calendar-popover-inner { background:#182438; border-color:#3a4a64; }
