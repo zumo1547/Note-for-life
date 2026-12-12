@@ -9,7 +9,8 @@
 - **One action to summarize:** Import `.txt`, `.md`, or a text-based `.pdf`. The full text is added to the note and an editable summary appears automatically.
 - **Keep your source material:** The extracted text stays in the editor. You can correct it and press **Summarize again** at any time.
 - **Read Thai text reliably:** UTF-8, UTF-16, and Thai Windows-874/TIS-620 text files are supported. A review panel appears if extraction contains replacement characters.
-- **Optional AI on your device:** On browsers with WebGPU, one button downloads a small multilingual model to improve the summary locally. It does not require an API key.
+- **Thai and English summaries:** Choose Thai or English from the language menu. AI summaries follow that choice; the quick summary keeps the language of the source text.
+- **Optional AI on your device:** The app tries a local Ollama model first, then a multilingual browser model on WebGPU. It does not require an API key.
 - **Keep useful images:** Paste screenshots from the clipboard or attach image files.
 - **Learn visually:** Automatic color cards and a simple mind map turn the summary into a study view.
 - **Sketch beside your notes:** Draw on the touch-friendly whiteboard; the drawing is saved with the note.
@@ -23,7 +24,7 @@ Notes and images are saved automatically in **IndexedDB in your browser**. They 
 
 ### How local AI works
 
-The instant summary is an **extractive summary**: it selects important passages from the original in the browser. It works without a model download, including on mobile. The **Improve with AI on this device** button loads [WebLLM](https://github.com/mlc-ai/web-llm) and a free [Qwen2.5 1.5B model](https://huggingface.co/mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC) on compatible WebGPU devices. The first use downloads model files from Hugging Face and may need substantial storage and time. Text is processed on the device; the model receives selected passages from the note, not the entire long PDF. After a successful run, later imports can improve automatically. If the model cannot run, the instant summary remains available.
+The quick summary selects important passages from the source text. It works without a model download, including on mobile. AI summaries use the language selected in the app (Thai or English). The app first checks for Ollama at `http://127.0.0.1:11434` using `openthai/openthai2.0-qwen3.8-27b`. If Ollama is unavailable, it tries [WebLLM](https://github.com/mlc-ai/web-llm) with the free multilingual [Qwen2.5 1.5B model](https://huggingface.co/mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC) on browsers with WebGPU. The first browser-model run downloads model files from Hugging Face and may take time and storage. Note text sent to Ollama goes to the Ollama service on the same device; with WebLLM, text stays in the browser. If neither AI option is available, the editable quick summary remains in place. The quick summary does not translate text between languages.
 
 ## For educators and students
 

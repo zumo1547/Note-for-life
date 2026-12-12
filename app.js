@@ -66,7 +66,7 @@ function applyLanguage(language) {
   const exports = en ? [['Summary Markdown (.md)', 'Easy to read and edit'], ['Text summary (.txt)', 'Works with any program'], ['Summary PDF', 'Open print view and save as PDF'], ['Note and images (.zip)', 'Markdown with your images'], ['Web note (.html)', 'Open and read offline'], ['Backup (.json)', 'Restore notes and images'], ['Import backup (.json)', 'Restore as a new note'], ['Print note / PDF', 'Original and summary together']] : [['สรุป Markdown (.md)', 'อ่านง่าย แก้ไขต่อได้'], ['สรุปข้อความ (.txt)', 'ใช้ได้กับทุกโปรแกรม'], ['สรุป PDF', 'เปิดหน้าพิมพ์แล้วเลือกบันทึกเป็น PDF'], ['โน้ตและรูป (.zip)', 'ไฟล์ Markdown พร้อมรูปประกอบ'], ['โน้ตหน้าเว็บ (.html)', 'เปิดอ่านออฟไลน์ได้'], ['สำรองข้อมูล (.json)', 'ใช้กู้คืนโน้ตและรูป'], ['นำเข้าไฟล์สำรอง (.json)', 'กู้คืนเป็นโน้ตใหม่'], ['พิมพ์โน้ต / PDF', 'ต้นฉบับและสรุปในหน้าเดียว']];
   document.querySelectorAll('#exportModal .modal-options > button, #exportModal .modal-options > label').forEach((item, index) => { const strong = item.querySelector('strong'), small = item.querySelector('small'); if (exports[index]) { if (strong) strong.textContent = exports[index][0]; if (small) small.textContent = exports[index][1]; } });
   const titleInput = $('#titleInput'), summaryInput = $('#summaryInput'), bodyInput = $('#bodyInput'); if (titleInput) { titleInput.placeholder = en ? 'Name this note, e.g. Chapter 1: Information systems' : 'ตั้งชื่อโน้ต เช่น บทที่ 1 ระบบสารสนเทศ'; titleInput.setAttribute('aria-label', en ? 'Note title' : 'ชื่อโน้ต'); } if (summaryInput) summaryInput.placeholder = en ? 'Drop a PDF above and the summary will appear here' : 'วาง PDF ด้านบน แล้วสรุปจะปรากฏที่นี่'; if (bodyInput) { bodyInput.placeholder = en ? 'Type or paste text here, or add a PDF above...' : 'พิมพ์หรือวางข้อความที่นี่ หรือเพิ่ม PDF ด้านบน...'; bodyInput.setAttribute('aria-label', en ? 'Note content' : 'เนื้อหาโน้ต'); }
-  set('#summaryMethod', en ? 'Waiting for a file or text' : 'รอไฟล์หรือข้อความ'); set('#localAiStatus', en ? 'No API key · text stays on this device' : 'ไม่ต้องมี API key · ข้อความจะถูกประมวลผลในเครื่อง');
+  set('#summaryMethod', en ? 'Waiting for a file or text' : 'รอไฟล์หรือข้อความ'); set('#localAiStatus', en ? 'AI summaries follow this language · no API key' : 'สรุปด้วย AI ตามภาษาที่เลือก · ไม่ต้องใช้ API key');
   set('#themeTitle', en ? 'Choose your note atmosphere' : 'เลือกบรรยากาศของโน้ต'); set('#themeModal > section > p', en ? 'Themes change the background, cards, text, buttons, and writing areas.' : 'ธีมจะเปลี่ยนทั้งพื้นหลัง การ์ด ตัวอักษร ปุ่ม และช่องเขียน');
   try { localStorage.setItem('note-language', lang); } catch {}
   const select = $('#languageSelect'); if (select) select.value = lang;
@@ -326,10 +326,10 @@ function localSummary(text) {
   const candidates = clean.flatMap(line => line.length > 380
     ? (line.match(/.{1,380}/gu) || []) : [line]).slice(0, 4000);
   if (!candidates.length) return extractPoints(text, 6).map(point => `• ${point}`).join('\n');
-  const segmenter = new Intl.Segmenter('th', { granularity: 'word' });
-  const words = value => [...segmenter.segment(value.toLocaleLowerCase())]
-    .filter(part => part.isWordLike && part.segment.length > 1)
-    .map(part => part.segment);
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+  const words = value => segmenter
+    ? [...segmenter.segment(value.toLocaleLowerCase())].filter(part => part.isWordLike && part.segment.length > 1).map(part => part.segment)
+    : (value.toLocaleLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []);
   const frequency = new Map();
   for (const line of candidates) for (const word of new Set(words(line)))
     frequency.set(word, (frequency.get(word) || 0) + 1);
@@ -507,9 +507,10 @@ function setupWhiteboard() {
 async function generateSummary() {
   await flushSave();
   const note = activeNote(), source = note?.body.trim();
-  if (!source) { $('#bodyInput').focus(); return toast('เพิ่มข้อความหรือไฟล์ก่อนสร้างสรุป'); }
+  const en = currentLanguage() === 'en';
+  if (!source) { $('#bodyInput').focus(); return toast(en ? 'Add text or a file before creating a summary' : 'เพิ่มข้อความหรือไฟล์ก่อนสร้างสรุป'); }
   $('#summaryInput').value = localSummary(source);
-  $('#summaryMethod').textContent = 'สรุปอัตโนมัติจากต้นฉบับ · แก้ไขได้';
+  $('#summaryMethod').textContent = en ? 'Quick key points from the source · editable' : 'สรุปอัตโนมัติจากต้นฉบับ · แก้ไขได้';
   queueSave();
   await flushSave();
   renderInsights();
@@ -520,38 +521,46 @@ async function generateSummary() {
 async function runLocalAi({ automatic = false } = {}) {
   await flushSave();
   const note = activeNote(), source = note?.body?.trim();
-  if (!source) return toast('เพิ่ม PDF หรือข้อความก่อนใช้ AI ในเครื่อง');
+  const language = currentLanguage() === 'en' ? 'en' : 'th', en = language === 'en';
+  if (!source) return toast(en ? 'Add a PDF or text before summarizing' : 'เพิ่ม PDF หรือข้อความก่อนใช้ AI ในเครื่อง');
   const noteId = note.id;
   const button = $('#localAiButton');
   if (button.disabled) return;
+  const existingSummary = $('#summaryInput').value;
   button.disabled = true;
-  $('#localAiStatus').textContent = automatic ? 'AI กำลังปรับสรุปให้อัตโนมัติ...' : 'กำลังเปิด AI ในเครื่อง...';
+  $('#localAiStatus').textContent = automatic ? (en ? 'Preparing your summary…' : 'AI กำลังปรับสรุปให้อัตโนมัติ...') : (en ? 'Starting on-device AI…' : 'กำลังเปิด AI ในเครื่อง...');
   try {
     let summary, provider = 'ollama';
     try {
-      const { summarizeWithOllama } = await import('./ollama-ai.mjs');
-      summary = await summarizeWithOllama(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, {});
+      const { summarizeWithOllama } = await import('./ollama-ai.mjs?v=20261212-2');
+      summary = await summarizeWithOllama(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, { language, title: note.title });
     } catch (ollamaError) {
       provider = 'browser';
-      $('#localAiStatus').textContent = 'กำลังลอง AI ในเบราว์เซอร์...';
+      $('#localAiStatus').textContent = en ? 'Trying the AI model in your browser…' : 'กำลังลอง AI ในเบราว์เซอร์...';
       try {
-        const { summarizeOnDevice } = await import('./local-ai.mjs');
-        summary = await summarizeOnDevice(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, { title: note.title, style: 'study' });
+        const { summarizeOnDevice } = await import('./local-ai.mjs?v=20261212-2');
+        summary = await summarizeOnDevice(source, localSummary(source), message => { $('#localAiStatus').textContent = message; }, { title: note.title, style: 'study', language });
       } catch (browserError) {
         provider = 'cpu';
-        summary = localSummary(source);
-        $('#localAiStatus').textContent = 'ใช้โหมดสรุปเบาในเครื่องแล้ว';
+        summary = existingSummary.trim() || localSummary(source);
+        $('#localAiStatus').textContent = en ? 'AI is unavailable here; kept a quick summary from your source' : 'เปิด AI ไม่ได้ในอุปกรณ์นี้ จึงเก็บสรุปย่อจากต้นฉบับไว้';
       }
     }
     if (state.activeId !== noteId || activeNote()?.body?.trim() !== source) return;
     $('#summaryInput').value = summary;
-    $('#summaryMethod').textContent = provider === 'ollama' ? 'สรุปด้วย Ollama · OpenThai 2.0 · แก้ไขได้' : 'สรุปด้วย AI ในเครื่อง · แก้ไขได้';
+    $('#summaryMethod').textContent = provider === 'ollama'
+      ? (en ? 'Ollama · OpenThai 2.0 · editable' : 'สรุปด้วย Ollama · OpenThai 2.0 · แก้ไขได้')
+      : provider === 'browser'
+        ? (en ? 'On-device AI · editable' : 'สรุปด้วย AI ในเบราว์เซอร์ · แก้ไขได้')
+        : (en ? 'Quick source summary · editable' : 'สรุปย่อจากต้นฉบับ · แก้ไขได้');
     queueSave();
     await flushSave();
-    $('#localAiStatus').textContent = provider === 'ollama' ? 'สรุปด้วย OpenThai 2.0 ในเครื่องแล้ว' : provider === 'browser' ? 'สรุปด้วย AI ในเบราว์เซอร์แล้ว' : 'สรุปในเครื่องโหมดเบาแล้ว';
+    if (provider !== 'cpu') $('#localAiStatus').textContent = provider === 'ollama'
+      ? (en ? 'Summary created with OpenThai 2.0 on your device' : 'สรุปด้วย OpenThai 2.0 ในเครื่องแล้ว')
+      : (en ? 'Summary created with the browser AI model' : 'สรุปด้วย AI ในเบราว์เซอร์แล้ว');
     $('#summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
     try { localStorage.setItem('note-local-ai-enabled', '1'); } catch {}
-  } catch (error) { console.error(error); $('#localAiStatus').textContent = 'สรุปอัตโนมัติยังใช้งานได้'; }
+  } catch (error) { console.error(error); $('#localAiStatus').textContent = en ? 'Your quick source summary is still available' : 'ยังใช้สรุปย่อจากต้นฉบับได้'; }
   finally { button.disabled = false; }
 }
 function download(blob, name) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
