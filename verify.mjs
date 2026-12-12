@@ -5,6 +5,7 @@ import { decodeTextBytes } from './text-reader.mjs';
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+const server = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
 const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
 const usedIds = new Set([...app.matchAll(/\$\('#([^']+)'\)/g)].map(match => match[1]));
 const missing = [...usedIds].filter(id => !ids.has(id));
@@ -29,5 +30,7 @@ assert.equal(decodeTextBytes(new Uint8Array([0xa1, 0xd2])).text, 'กา');
 assert.ok(ids.has('addAllImport'));
 assert.ok(!ids.has('addNewImport') && !ids.has('aiEndpoint'));
 assert.ok(ids.has('localAiButton') && ids.has('uploadStatus'));
+assert.match(server, /publicFiles\s*=\s*new Set\(\[[^\]]*'ollama-ai\.mjs'/);
+assert.match(html, /connect-src[^;]*http:\/\/127\.0\.0\.1:11434[^;]*http:\/\/localhost:11434/);
 
 console.log(`ตรวจผ่าน: อ้างถึง ${usedIds.size} ปุ่ม/ช่องครบ ข้อความไทย UTF-8/Windows-874 ครบ และไม่มีขั้นตอน API key`);
